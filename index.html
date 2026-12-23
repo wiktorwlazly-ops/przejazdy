@@ -193,7 +193,11 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .lbl-ride .md{color:var(--ink2);font-weight:600}
 .lbl-stop b{font-weight:700;margin-right:5px}.lbl-stop .st{color:var(--ink3);font-variant-numeric:tabular-nums}
 .leaflet-popup-content{margin:10px 12px;font-size:13px;line-height:1.4}
-/* odwracanie kolorów tylko dla standardowego podkładu OSM – podkłady CARTO mają własną wersję ciemną */
+/* podkład wyciszony: zwykłe kafelki OSM z filtrem; w trybie ciemnym odwrócone */
+#map.tiles-soft .leaflet-tile-pane{filter:grayscale(.85) saturate(.6) contrast(.85) brightness(1.06)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #map.tiles-soft .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.7) brightness(.8) contrast(.9)}}
+:root[data-theme="dark"] #map.tiles-soft .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.7) brightness(.8) contrast(.9)}
+/* odwracanie kolorów standardowego podkładu OSM w trybie ciemnym */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #map.tiles-osm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
 :root[data-theme="dark"] #map.tiles-osm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 /* stats */
@@ -336,8 +340,8 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
     </div>
     <h2>Dane</h2>
     <div class="card">
-      <div class="field"><label>Podkład mapy</label><select class="f" id="s-basemap"><option value="positron">Delikatny jasny (CARTO Positron)</option><option value="voyager">Stonowany kolorowy (CARTO Voyager)</option><option value="osm">Standardowy OpenStreetMap</option></select>
-        <div class="hint">W trybie ciemnym podkłady CARTO przechodzą na wersję ciemną.</div></div>
+      <div class="field"><label>Podkład mapy</label><select class="f" id="s-basemap"><option value="ofm">Delikatny – OpenFreeMap Positron (wektorowy)</option><option value="osm-soft">Wyciszony OpenStreetMap</option><option value="osm">Standardowy OpenStreetMap</option></select>
+        <div class="hint">Wszystkie oparte na danych OpenStreetMap, bez klucza API. W trybie ciemnym podkład przechodzi na wersję ciemną.</div></div>
       <div class="field"><label>Motyw</label><select class="f" id="s-theme"><option value="">Systemowy</option><option value="light">Jasny</option><option value="dark">Ciemny</option></select></div>
       <div class="inl" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" id="b-csv">Eksport CSV</button><button class="btn sm danger" id="b-wipe">Wyczyść dane lokalne</button></div>
       <div class="hint">Przejazdy są trzymane w telefonie i wysyłane do arkusza. Aplikację dodaj do ekranu początkowego (Safari → Udostępnij → „Do ekranu początkowego”), wtedy iOS nie usuwa jej danych.</div>
@@ -1433,7 +1437,7 @@ function punctHtml(list){
 function renderSet(){
   const s=S.settings; const v=(id,x)=>$('#'+id).value=x??'';
   v('s-backend',s.backend); v('s-key',s.key); v('s-buffer',s.buffer); v('s-vrad',s.vehRadius); v('s-depwin',s.depWindow||3); v('s-liveevery',s.liveEvery||5); v('s-rtmode',s.rtMode); v('s-vfield',s.vehField);
-  v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme); v('s-basemap',s.basemap||'positron');
+  v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme); v('s-basemap',(s.basemap==='positron'||s.basemap==='voyager'||!s.basemap)?'ofm':s.basemap);
   v('s-post',s.postMode); v('s-fleet',s.fleetRules); v('s-postre',s.postRegex); $('#s-postmerge').checked=!!s.postMerge;
   $('#s-postre').style.display = s.postMode==='idre' ? '' : 'none';
   $('#s-btram').checked=!!s.brigadeTramsOnly; ['A','T','M'].forEach(f=>$('#s-f'+f).checked=s.feeds.includes(f));
@@ -1723,20 +1727,43 @@ function midPoint(line){
   return line[line.length-1];
 }
 function rideDates(){ return [...new Set(visibleRides().map(r=>r.date).filter(Boolean))].sort(); }
-/** Podkład mapy: CARTO Positron / Voyager (jasne, stonowane; w trybie ciemnym Dark Matter) albo standardowy OSM. */
+/** Podkład mapy – wszystkie oparte na OpenStreetMap i bez klucza API:
+    ofm      – OpenFreeMap „Positron” (wektorowy, delikatny; w trybie ciemnym „Dark”), rysowany przez MapLibre GL,
+    osm-soft – zwykłe kafelki OSM wyciszone filtrem (szarość, mniejszy kontrast),
+    osm      – standardowe kafelki OSM. */
 function isDark(){ const t=S.settings.theme; return t? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
-function setBasemap(){
+let MLP=null;
+function loadMaplibre(){
+  if(window.L && L.maplibreGL) return Promise.resolve();
+  if(MLP) return MLP;
+  const js=src=>new Promise((res,rej)=>{ const e=document.createElement('script'); e.src=src; e.onload=res; e.onerror=()=>rej(new Error('Nie wczytano '+src)); document.head.appendChild(e); });
+  const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+  MLP=js('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js').then(()=>js('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js')).catch(e=>{ MLP=null; throw e; });
+  return MLP;
+}
+async function setBasemap(){
   if(!MAPSTATE.map || !window.L) return;
-  const kind=S.settings.basemap||'positron'; const dark=isDark();
+  let kind=S.settings.basemap||'ofm'; if(kind==='positron'||kind==='voyager') kind='ofm';
+  const dark=isDark(); const key=kind+(dark?':dark':':light');
+  if(MAPSTATE.tilesKey===key) return; MAPSTATE.tilesKey=key;
   const osmA='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-  const url = kind==='osm' ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-    : `https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : (kind==='voyager' ? 'rastertiles/voyager' : 'light_all')}/{z}/{x}/{y}{r}.png`;
-  const key=url;
-  if(MAPSTATE.tilesKey===key) return;
+  let layer=null;
+  if(kind==='ofm'){
+    try{
+      await loadMaplibre();
+      layer=L.maplibreGL({ style:`https://tiles.openfreemap.org/styles/${dark?'dark':'positron'}`,
+        attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> '+osmA });
+    }catch(e){ console.warn(e); toast('Nie wczytano podkładu OpenFreeMap – używam wyciszonego OSM'); kind='osm-soft'; }
+  }
+  if(!layer) layer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:osmA});
+  if(MAPSTATE.tilesKey!==key && MAPSTATE.tilesKey!==kind+(dark?':dark':':light')) return;   // w międzyczasie zmieniono ustawienie
   if(MAPSTATE.tiles) MAPSTATE.map.removeLayer(MAPSTATE.tiles);
-  MAPSTATE.tiles=L.tileLayer(url,{maxZoom:20, subdomains:'abcd', attribution: kind==='osm'? osmA : osmA+' &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(MAPSTATE.map);
-  MAPSTATE.tiles.bringToBack(); MAPSTATE.tilesKey=key;
-  document.getElementById('map').classList.toggle('tiles-osm', kind==='osm');
+  MAPSTATE.tiles=layer.addTo(MAPSTATE.map); if(layer.bringToBack) layer.bringToBack();
+  // podpis źródeł danych (warstwa wektorowa nie dodaje go sama)
+  const ac=MAPSTATE.map.attributionControl; if(MAPSTATE.attr){ ac.removeAttribution(MAPSTATE.attr); MAPSTATE.attr=null; }
+  if(kind==='ofm'){ MAPSTATE.attr='<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> '+osmA; ac.addAttribution(MAPSTATE.attr); }
+  const el=document.getElementById('map');
+  el.classList.toggle('tiles-osm', kind==='osm'); el.classList.toggle('tiles-soft', kind==='osm-soft');
 }
 async function ensureMap(){
   const L=await loadLeaflet(); if(!G.ok) await loadStatic();
