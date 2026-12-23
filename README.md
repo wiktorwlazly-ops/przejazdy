@@ -113,8 +113,11 @@ z dawnymi wpisami bez numeru (przełącznik w ustawieniach).
   Od przybliżenia 15 widać słupki (niebieskie – tramwajowe, pomarańczowe – autobusowe, szare – wspólne). Dotknięcie
   słupka pokazuje 5 najbliższych odjazdów (na żywo lub z rozkładu); dotknięcie odjazdu przygotowuje przejazd
   z tym słupkiem, linią, pojazdem i brygadą.
-* **Podkład mapy** (Ustawienia), wszystkie na danych OpenStreetMap i bez klucza API: domyślnie delikatny
-  OpenFreeMap „Positron” (wektorowy, w trybie ciemnym „Dark”), do wyboru wyciszony OSM (filtr szarości) lub standardowy OSM.
+* **Podkład mapy** (Ustawienia), wszystkie na danych OpenStreetMap i bez klucza API: domyślnie szary OpenFreeMap
+  „Positron” (wektorowy, wyciszone kolory, bez podpisów – podpisy włączysz przełącznikiem; w trybie ciemnym „Dark”),
+  do wyboru szary OSM (kafelki rastrowe w odcieniach szarości) lub standardowy OSM.
+* **Szukaj linii** – pole obok przystanku początkowego w „Przygotuj przejazd”: wpisz np. „50” albo „140, 152”,
+  lista odjazdów zawęzi się od razu (dla wyszukiwanej linii aplikacja pokazuje odjazdy do 60 min).
 * **Brygady autobusów i Mobilisu** pochodzą wprost z rozkładu (blok `138-04` → brygada 4; kurs innej brygady,
   np. `139-04` na linii 138 → „139/4”). Tramwaje – jak dotąd, z kolejności bloku w linii.
 * **Numery boczne** z 4 cyframi (np. `3138`) są dopasowywane po trzech ostatnich cyfrach do Twojej historii (BA138).

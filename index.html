@@ -136,6 +136,8 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .dev{font-weight:700} .dev.late{color:var(--err)} .dev.early{color:var(--warn)} .dev.ontime{color:var(--ok)}
 .schedline{font-size:12.5px;color:var(--ink3);margin:6px 2px 0}
 .filt .cands{gap:6px}
+.fromrow{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.fromrow label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin:0 0 6px 2px}
 .cand.sel{border-color:var(--tram);box-shadow:0 0 0 3px var(--tram-soft)}
 .sug{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:12px;border-radius:14px;
   border:1px solid var(--line);background:var(--card);margin-top:8px;cursor:pointer;text-align:left}
@@ -194,7 +196,9 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .lbl-stop b{font-weight:700;margin-right:5px}.lbl-stop .st{color:var(--ink3);font-variant-numeric:tabular-nums}
 .leaflet-popup-content{margin:10px 12px;font-size:13px;line-height:1.4}
 /* podkład wyciszony: zwykłe kafelki OSM z filtrem; w trybie ciemnym odwrócone */
-#map.tiles-soft .leaflet-tile-pane{filter:grayscale(.85) saturate(.6) contrast(.85) brightness(1.06)}
+#map.tiles-soft .leaflet-tile-pane{filter:grayscale(1) contrast(.72) brightness(1.14)}
+/* wektorowy Positron: dalsze wyciszenie do jasnej szarości (jak cicha mapa referencyjna) */
+#map.tiles-ofm .leaflet-gl-layer,#map.tiles-ofm .maplibregl-canvas{filter:saturate(.45) contrast(.94) brightness(1.02)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #map.tiles-soft .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.7) brightness(.8) contrast(.9)}}
 :root[data-theme="dark"] #map.tiles-soft .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.7) brightness(.8) contrast(.9)}
 /* odwracanie kolorów standardowego podkładu OSM w trybie ciemnym */
@@ -340,8 +344,9 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
     </div>
     <h2>Dane</h2>
     <div class="card">
-      <div class="field"><label>Podkład mapy</label><select class="f" id="s-basemap"><option value="ofm">Delikatny – OpenFreeMap Positron (wektorowy)</option><option value="osm-soft">Wyciszony OpenStreetMap</option><option value="osm">Standardowy OpenStreetMap</option></select>
+      <div class="field"><label>Podkład mapy</label><select class="f" id="s-basemap"><option value="ofm">Delikatny – OpenFreeMap Positron (wektorowy)</option><option value="osm-soft">Szary OpenStreetMap (kafelki rastrowe)</option><option value="osm">Standardowy OpenStreetMap</option></select>
         <div class="hint">Wszystkie oparte na danych OpenStreetMap, bez klucza API. W trybie ciemnym podkład przechodzi na wersję ciemną.</div></div>
+      <div class="sw"><span>Nazwy ulic i miejsc na podkładzie (OpenFreeMap)</span><input type="checkbox" id="s-maplabels"></div>
       <div class="field"><label>Motyw</label><select class="f" id="s-theme"><option value="">Systemowy</option><option value="light">Jasny</option><option value="dark">Ciemny</option></select></div>
       <div class="inl" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" id="b-csv">Eksport CSV</button><button class="btn sm danger" id="b-wipe">Wyczyść dane lokalne</button></div>
       <div class="hint">Przejazdy są trzymane w telefonie i wysyłane do arkusza. Aplikację dodaj do ekranu początkowego (Safari → Udostępnij → „Do ekranu początkowego”), wtedy iOS nie usuwa jej danych.</div>
@@ -976,9 +981,13 @@ function stopCandsHtml(groups, sel, extra){
   return `<div class="cands">${items.map(c=>`<button type="button" class="cand ${c.name===sel?'sel':''}" data-stop="${esc(c.name)}"><b>${esc(c.name)}</b><small>${esc(c.note)}</small></button>`).join('')}</div>`;
 }
 function etaTxt(e){ if(e==null) return ''; const m=Math.round(e/60); return e<45 ? 'teraz' : `za ${m} min`; }
-function sugHtml(list, selObj, ctx){
-  if(!list.length) return '';
-  const W=(S.settings.depWindow||3)*60; const f=ctx||{};
+function sugWindow(ctx){ const f=ctx||{}; return (f.fLineQ ? 60 : f.horizon ? 15 : (S.settings.depWindow||3)) * 60; }
+function lineMatches(line, q){ const toks=String(q||'').toUpperCase().split(/[,\s]+/).filter(Boolean); return !toks.length || toks.some(t=>String(line||'').toUpperCase().startsWith(t)); }
+function sugHtml(list0, selObj, ctx){
+  const f=ctx||{}; const WIN=sugWindow(f);
+  const list=list0.filter(e=>e.etaS==null || e.etaS<=WIN);
+  if(!list.length) return f.fLineQ ? `<div class="small faint" style="margin-top:6px">Brak odjazdów linii ${esc(f.fLineQ)} w ciągu 60 min z tego przystanku.</div>` : '';
+  const W=(S.settings.depWindow||3)*60;
   const posts=[...new Set(list.map(s=>s.stopKey? postOf(stopById(s.stopKey)) : '').filter(Boolean))].sort();
   const lines=[...new Set(list.map(s=>s.line).filter(Boolean))].sort((a,b)=>(a.length-b.length)||a.localeCompare(b));
   const chip=(kind,val,label,on)=>`<button type="button" class="cand ${on?'sel':''}" data-f="${kind}" data-v="${esc(val)}" style="padding:5px 10px">${label}</button>`;
@@ -986,8 +995,8 @@ function sugHtml(list, selObj, ctx){
       ${posts.length>1?`<div class="cands" style="margin-top:4px"><span class="small faint" style="align-self:center">słupek</span>${chip('post','', 'wszystkie', !f.fPost)}${posts.map(p=>chip('post',p,esc(p),f.fPost===p)).join('')}</div>`:''}
       ${lines.length>1?`<div class="cands" style="margin-top:2px"><span class="small faint" style="align-self:center">linia</span>${chip('line','', 'wszystkie', !f.fLine)}${lines.map(l=>chip('line',l,`<span class="badge sm ${badgeCls(l)}" style="min-width:28px;height:22px;font-size:12.5px">${esc(l)}</span>`,f.fLine===l)).join('')}</div>`:''}
     </div>` : '';
-  const shown=list.map((s,i)=>[s,i]).filter(([s])=>(!f.fPost || (s.stopKey && postOf(stopById(s.stopKey))===f.fPost)) && (!f.fLine || s.line===f.fLine));
-  return filt + `<div class="small faint" style="margin:6px 2px 0">${shown.length} z ${list.length} odjazdów</div>` + shown.map(([s,i])=>{
+  const shown=list0.map((s,i)=>[s,i]).filter(([s])=>(s.etaS==null || s.etaS<=WIN) && (!f.fPost || (s.stopKey && postOf(stopById(s.stopKey))===f.fPost)) && (!f.fLine || s.line===f.fLine) && lineMatches(s.line, f.fLineQ));
+  return filt + `<div class="small faint" style="margin:6px 2px 0">${shown.length} z ${list.length} odjazdów w ciągu ${Math.round(WIN/60)} min</div>` + shown.map(([s,i])=>{
     const post=s.stopKey? postOf(stopById(s.stopKey)) : '';
     const right = s.src==='st' ? `<span class="src st">${esc(s.sched)}</span>` : `<span class="src ${s.etaS<=W?'gps':'tu'}">${etaTxt(s.etaS)}</span>`;
     const det=[post&&('słupek '+post), s.vehicle&&(vIcon(s.line,s.mode)+' '+s.vehicle), s.brigade&&('bryg. '+s.brigade), s.d!=null&&(s.d+' m'),
@@ -1006,12 +1015,13 @@ async function startRide(existing){
     const extra = prevEndRecent && !ctx.stops.some(g=>g.name===prev.to) ? [{name:prev.to, note:'koniec poprzedniego'}] : [];
     openSheet(`
       <h3>Przygotuj przejazd</h3><div class="small faint">sprawdź przystanek i pojazd – godzina zapisze się po dotknięciu „Odjazd!”</div>
-      <div class="field"><label>Przystanek początkowy</label><input class="f" id="f-from" list="stopnames" value="${esc(d.from)}" placeholder="wybierz lub wpisz">
+      <div class="field"><div class="fromrow"><div><label>Przystanek początkowy</label><input class="f" id="f-from" list="stopnames" value="${esc(d.from)}" placeholder="wybierz lub wpisz"></div>
+        <div><label>Szukaj linii</label><input class="f num" id="f-lineq" value="${esc(ctx.fLineQ||'')}" placeholder="np. 50, 140" inputmode="text" autocomplete="off" autocapitalize="characters"></div></div>
         <div class="status" id="st-gps">${ctx.gpsMsg||'<i class="spin"></i> ustalam pozycję…'}</div>
         ${stopCandsHtml(ctx.stops, d.from, extra)}</div>
       <div class="field"><label style="display:flex;justify-content:space-between;align-items:center">Linia – podpowiedzi <button type="button" class="btn sm" id="b-refresh" style="height:30px" ${ctx.busy?'disabled':''}>↻ Odśwież</button></label>
         <div class="status">${ctx.rtMsg||'<i class="spin"></i> szukam odjazdów…'}</div>
-        ${sugHtml(ctx.sugs, ctx.selObj, ctx)}
+        <div id="sug-list">${sugHtml(ctx.sugs, ctx.selObj, ctx)}</div>
         <div class="inl" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="b-horizon">${ctx.horizon? `Tylko najbliższe (${S.settings.depWindow||3} min)` : 'Pokaż odjazdy do 15 min'}</button>
           <button type="button" class="btn sm" id="b-pickmap">🗺 Wybierz pojazd z mapy</button></div></div>
       <div class="row3">
@@ -1040,7 +1050,7 @@ async function startRide(existing){
         ctx.rtMsg = list.length ? (rtOk? 'najbliższe odjazdy ze wszystkich słupków – dotknij, aby wybrać' : 'GTFS-RT niedostępny – podpowiedzi z rozkładu') : (rtOk? `brak odjazdów w ciągu ${ctx.horizon?15:(S.settings.depWindow||3)} min – odśwież albo pokaż dalsze` : 'GTFS-RT niedostępny – wpisz ręcznie');
         if(ctx.selObj){ const same=list.find(x=>x.tripId && x.tripId===ctx.selObj.tripId); ctx.selObj=same||null; }
         else if(ctx.draft.tripId){ const same=list.find(x=>x.tripId===ctx.draft.tripId); if(same){ ctx.selObj=same; if(same.stopKey){ const s0=stopById(same.stopKey); if(s0) ctx.draft.from=stopLabel(s0); } } }
-        draw(); }, ctx.horizon? 15 : 0);
+        draw(); }, 60);
     }catch(e){ keepInputs(ctx); ctx.gpsMsg='⚠️ '+esc(e.message)+' – wpisz przystanek ręcznie'; ctx.rtMsg = ctx.rtMsg||'wpisz linię ręcznie';
       if(prevEndRecent && !ctx.draft.from) ctx.draft.from=prev.to; }
     ctx.busy=false; draw();
@@ -1059,16 +1069,27 @@ function readDraft(ctx){
 function bindStart(ctx){
   const b=$('#sheet-body');
   b.querySelectorAll('[data-stop]').forEach(x=>x.onclick=()=>{ readDraft(ctx); ctx.draft.from=x.dataset.stop; ctx.redraw(); });
+  bindSugList(ctx);
+  const lq=$('#f-lineq'); let lqT;
+  lq.oninput=()=>{ ctx.fLineQ=lq.value.trim(); clearTimeout(lqT); lqT=setTimeout(()=>renderSugList(ctx),150); };
+  bindStartRest(ctx);
+}
+function renderSugList(ctx){ const el=$('#sug-list'); if(!el) return; el.innerHTML=sugHtml(ctx.sugs, ctx.selObj, ctx); bindSugList(ctx); }
+function bindSugList(ctx){
+  const b=$('#sheet-body');
   b.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>{ readDraft(ctx); const s=ctx.sugs[+x.dataset.sug]; ctx.sel=x.dataset.sug; ctx.selObj=s;
     Object.assign(ctx.draft,{ routeKey:(s.feed&&s.routeId? s.feed+':'+s.routeId : (tripInfo(s.feed,s.tripId)?.routeKey||'')), line:s.line, mode:s.mode, headsign:s.headsign, vehicle:s.vehicle||'', vehicleRaw:s.vehicleRaw||'', vehicleId:s.vehicleId||'', tripId:s.tripId||'', feed:s.feed,
       brigade: (S.settings.brigadeTramsOnly && s.mode!=='T') ? '' : (s.brigade||'') });
     // słupek, z którego odjeżdża wybrany kurs (prognoza GTFS-RT, pozycja pojazdu lub rozkład)
     if(s.stopKey){ const st=stopById(s.stopKey); if(st) ctx.draft.from=stopLabel(st); }
     ctx.redraw(); });
+  b.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{ readDraft(ctx); const k=x.dataset.f==='post'?'fPost':'fLine'; ctx[k]=x.dataset.v||''; renderSugList(ctx); });
+}
+function bindStartRest(ctx){
+  const b=$('#sheet-body');
   $('#b-x').onclick=()=>{ if(S.prepared && S.prepared.id===ctx.draft.id){ S.prepared=null; save(); renderRide(); } closeSheet(); };
   $('#b-refresh').onclick=()=>{ if(!ctx.busy) ctx.search(); };
-  $('#b-horizon').onclick=()=>{ if(ctx.busy) return; readDraft(ctx); ctx.horizon=!ctx.horizon; ctx.search(); };
-  b.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{ readDraft(ctx); const k=x.dataset.f==='post'?'fPost':'fLine'; ctx[k]=x.dataset.v||''; ctx.redraw(); });
+  $('#b-horizon').onclick=()=>{ readDraft(ctx); ctx.horizon=!ctx.horizon; ctx.redraw(); };   // dane są już pobrane na 60 min
   $('#b-pickmap').onclick=()=>{ readDraft(ctx); const d={...ctx.draft}; const pos=ctx.pos; const sugs=ctx.sugs; closeSheet();
     LIVE.pick={ draft:d, pos, sugs }; MAPSTATE.mode='live'; show('map'); };
   const finalize=()=>{ readDraft(ctx); const d=ctx.draft;
@@ -1437,7 +1458,7 @@ function punctHtml(list){
 function renderSet(){
   const s=S.settings; const v=(id,x)=>$('#'+id).value=x??'';
   v('s-backend',s.backend); v('s-key',s.key); v('s-buffer',s.buffer); v('s-vrad',s.vehRadius); v('s-depwin',s.depWindow||3); v('s-liveevery',s.liveEvery||5); v('s-rtmode',s.rtMode); v('s-vfield',s.vehField);
-  v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme); v('s-basemap',(s.basemap==='positron'||s.basemap==='voyager'||!s.basemap)?'ofm':s.basemap);
+  v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme); $('#s-maplabels').checked=!!s.mapLabels; v('s-basemap',(s.basemap==='positron'||s.basemap==='voyager'||!s.basemap)?'ofm':s.basemap);
   v('s-post',s.postMode); v('s-fleet',s.fleetRules); v('s-postre',s.postRegex); $('#s-postmerge').checked=!!s.postMerge;
   $('#s-postre').style.display = s.postMode==='idre' ? '' : 'none';
   $('#s-btram').checked=!!s.brigadeTramsOnly; ['A','T','M'].forEach(f=>$('#s-f'+f).checked=s.feeds.includes(f));
@@ -1460,6 +1481,7 @@ function bindSet(){
   on('s-data',e=>{ s.dataUrl=e.value.trim()||'./data/'; G.trips=null; G.tripsP=null; G.dep={}; loadStatic(); });
   on('s-theme',e=>{ s.theme=e.value; applyTheme(); setBasemap(); });
   on('s-basemap',e=>{ s.basemap=e.value; setBasemap(); });
+  on('s-maplabels',e=>{ s.mapLabels=e.checked; if(MAPSTATE.tuneGL) MAPSTATE.tuneGL(); });
   ['A','T','M'].forEach(f=>on('s-f'+f,()=>{ s.feeds=['A','T','M'].filter(x=>$('#s-f'+x).checked); if(!s.feeds.length) s.feeds=['A','T','M']; }));
   $('#b-test').onclick=async()=>{ if(!s.backend) return toast('Podaj adres Apps Script');
     try{ const j=await (await fetchT(`${s.backend}?action=ping&key=${encodeURIComponent(s.key)}`,{},15000)).json(); toast(j.ok?`Połączono z arkuszem „${j.sheet}”`:'Błąd: '+j.error); }
@@ -1753,17 +1775,26 @@ async function setBasemap(){
       await loadMaplibre();
       layer=L.maplibreGL({ style:`https://tiles.openfreemap.org/styles/${dark?'dark':'positron'}`,
         attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> '+osmA });
+
     }catch(e){ console.warn(e); toast('Nie wczytano podkładu OpenFreeMap – używam wyciszonego OSM'); kind='osm-soft'; }
   }
   if(!layer) layer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:osmA});
   if(MAPSTATE.tilesKey!==key && MAPSTATE.tilesKey!==kind+(dark?':dark':':light')) return;   // w międzyczasie zmieniono ustawienie
   if(MAPSTATE.tiles) MAPSTATE.map.removeLayer(MAPSTATE.tiles);
   MAPSTATE.tiles=layer.addTo(MAPSTATE.map); if(layer.bringToBack) layer.bringToBack();
+  MAPSTATE.tuneGL=null;
+  if(kind==='ofm' && layer.getMaplibreMap){
+    // styl „szary”: bez podpisów (domyślnie) – jak cicha mapa referencyjna; podpisy można włączyć w Ustawieniach
+    const gl=layer.getMaplibreMap();
+    const tune=()=>{ try{ const st=gl.getStyle(); if(!st) return;
+      for(const l of st.layers){ if(l.type==='symbol') gl.setLayoutProperty(l.id,'visibility', S.settings.mapLabels? 'visible':'none'); } }catch(e){} };
+    if(gl){ gl.on('styledata', tune); tune(); MAPSTATE.tuneGL=tune; }
+  }
   // podpis źródeł danych (warstwa wektorowa nie dodaje go sama)
   const ac=MAPSTATE.map.attributionControl; if(MAPSTATE.attr){ ac.removeAttribution(MAPSTATE.attr); MAPSTATE.attr=null; }
   if(kind==='ofm'){ MAPSTATE.attr='<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> '+osmA; ac.addAttribution(MAPSTATE.attr); }
   const el=document.getElementById('map');
-  el.classList.toggle('tiles-osm', kind==='osm'); el.classList.toggle('tiles-soft', kind==='osm-soft');
+  el.classList.toggle('tiles-osm', kind==='osm'); el.classList.toggle('tiles-soft', kind==='osm-soft'); el.classList.toggle('tiles-ofm', kind==='ofm');
 }
 async function ensureMap(){
   const L=await loadLeaflet(); if(!G.ok) await loadStatic();
