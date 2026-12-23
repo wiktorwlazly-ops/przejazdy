@@ -108,8 +108,13 @@ z dawnymi wpisami bez numeru (przełącznik w ustawieniach).
 * **Filtry** nad listą: słupek i linia. Licznik „X z Y odjazdów” pokazuje, ile pozycji jest ukrytych.
 * **„Wybierz pojazd z mapy”** otwiera mapę na żywo przy Twoim przystanku; dotknięcie pojazdu → „Jadę tym pojazdem”
   uzupełnia linię, pojazd, brygadę i słupek.
-* **Mapa → Na żywo**: wszystkie pojazdy ZTP (odświeżanie domyślnie co 5 s – Ustawienia; przez Apps Script nie częściej niż co 15 s), filtr linii, czerwona obwódka = opóźnienie > 3 min,
+* **Mapa → Na żywo**: wszystkie pojazdy ZTP (odświeżanie domyślnie co 5 s – Ustawienia; przez Apps Script nie częściej niż co 15 s), filtr linii, czerwona obwódka = opóźnienie > 3 min, strzałka przy numerze linii = kierunek jazdy (kurs z GTFS-RT, a gdy go brak – z przesunięcia między odświeżeniami),
   przycisk 📍 centruje na Twojej pozycji. Z dymka pojazdu można od razu przygotować przejazd.
+  Od przybliżenia 15 widać słupki (niebieskie – tramwajowe, pomarańczowe – autobusowe, szare – wspólne). Dotknięcie
+  słupka pokazuje 5 najbliższych odjazdów (na żywo lub z rozkładu); dotknięcie odjazdu przygotowuje przejazd
+  z tym słupkiem, linią, pojazdem i brygadą.
+* **Podkład mapy** (Ustawienia): domyślnie delikatny CARTO Positron, do wyboru CARTO Voyager lub standardowy OpenStreetMap;
+  w trybie ciemnym podkłady CARTO przechodzą na Dark Matter.
 * **Brygady autobusów i Mobilisu** pochodzą wprost z rozkładu (blok `138-04` → brygada 4; kurs innej brygady,
   np. `139-04` na linii 138 → „139/4”). Tramwaje – jak dotąd, z kolejności bloku w linii.
 * **Numery boczne** z 4 cyframi (np. `3138`) są dopasowywane po trzech ostatnich cyfrach do Twojej historii (BA138).

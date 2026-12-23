@@ -168,12 +168,24 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .legend{display:flex;gap:14px;font-size:12px;color:var(--ink3);margin:8px 2px 0;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .leaflet-container{font:inherit}
-.vm{display:inline-block;min-width:26px;padding:0 5px;border-radius:7px;font:700 11.5px/18px -apple-system,system-ui,sans-serif;color:#fff;text-align:center;
-  background:var(--tram);border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-50%)}
+.vmw{position:absolute;transform:translate(-50%,-50%);display:inline-block}
+.vm{position:relative;z-index:1;display:inline-block;min-width:26px;padding:0 5px;border-radius:7px;font:700 11.5px/18px -apple-system,system-ui,sans-serif;color:#fff;text-align:center;
+  background:var(--tram);border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
+/* strzałka kierunku ruchu: obrócona wokół środka znacznika o kurs pojazdu (0° = północ) */
+.vmw .arr{position:absolute;left:50%;top:50%;width:0;height:0;margin:-5px 0 0 -6px;z-index:0;
+  border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--tram);
+  filter:drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.4));transform:rotate(var(--b)) translateY(var(--r))}
+.vmw.A .arr{border-bottom-color:var(--bus)} .vmw.N .arr{border-bottom-color:var(--night)}
 .vm.A{background:var(--bus)} .vm.N{background:var(--night)} .vm.late{box-shadow:0 0 0 2px var(--err),0 1px 4px rgba(0,0,0,.35)}
 .vm-wrap{background:none;border:0}
 .lpop b.l{display:inline-block;padding:0 6px;border-radius:6px;color:#fff}
 .lpop .btn{margin-top:8px;height:34px;width:100%}
+.lpop .dl{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;width:100%;padding:6px 4px;border:0;border-top:1px solid var(--line);
+  background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.lpop .dl:active{background:var(--bg2)}
+.lpop .dl small{display:block;color:var(--ink3);font-size:11px}
+.lpop .dl .t{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lpop .badge{min-width:30px;height:22px;font-size:12px;border-radius:6px}
 .leaflet-tooltip.lbl{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:2px 6px;font-size:11.5px;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap}
 .leaflet-tooltip.lbl::before{display:none}
 .lbl-ride{display:flex;align-items:center;gap:5px;padding:2px 6px 2px 2px!important}
@@ -181,8 +193,9 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .lbl-ride .md{color:var(--ink2);font-weight:600}
 .lbl-stop b{font-weight:700;margin-right:5px}.lbl-stop .st{color:var(--ink3);font-variant-numeric:tabular-nums}
 .leaflet-popup-content{margin:10px 12px;font-size:13px;line-height:1.4}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
-:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+/* odwracanie kolorów tylko dla standardowego podkładu OSM – podkłady CARTO mają własną wersję ciemną */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #map.tiles-osm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+:root[data-theme="dark"] #map.tiles-osm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 /* stats */
 .seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px;gap:2px;overflow-x:auto;margin-top:12px}
 .seg button{flex:1;border:0;background:none;padding:8px 10px;border-radius:9px;font-size:13.5px;font-weight:650;color:var(--ink2);white-space:nowrap;cursor:pointer}
@@ -323,6 +336,8 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
     </div>
     <h2>Dane</h2>
     <div class="card">
+      <div class="field"><label>Podkład mapy</label><select class="f" id="s-basemap"><option value="positron">Delikatny jasny (CARTO Positron)</option><option value="voyager">Stonowany kolorowy (CARTO Voyager)</option><option value="osm">Standardowy OpenStreetMap</option></select>
+        <div class="hint">W trybie ciemnym podkłady CARTO przechodzą na wersję ciemną.</div></div>
       <div class="field"><label>Motyw</label><select class="f" id="s-theme"><option value="">Systemowy</option><option value="light">Jasny</option><option value="dark">Ciemny</option></select></div>
       <div class="inl" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" id="b-csv">Eksport CSV</button><button class="btn sm danger" id="b-wipe">Wyczyść dane lokalne</button></div>
       <div class="hint">Przejazdy są trzymane w telefonie i wysyłane do arkusza. Aplikację dodaj do ekranu początkowego (Safari → Udostępnij → „Do ekranu początkowego”), wtedy iOS nie usuwa jej danych.</div>
@@ -731,10 +746,12 @@ function sugFromTrip(o){   // o: {feed, tripId, routeId, veh, ...}
     Podstawą jest rozkład kursów (data/sched) – każdy kurs zatrzymujący się na słupku; dane na żywo (TripUpdates)
     przesuwają godzinę o opóźnienie, a pozycje pojazdów (VehiclePositions) dopisują numer boczny i odległość.
     Kursy obecne tylko w danych na żywo oraz pojazdy stojące na przystanku też trafiają na listę. */
-async function suggestLines(pos, stopGroups, onUpdate, horizonMin){
+async function suggestLines(pos, stopGroups, onUpdate, horizonMin, onlyIds){
   const st=S.settings, feeds=st.feeds, H=(horizonMin||st.depWindow||3)*60;
-  const names=new Set(stopGroups.flatMap(g=>g.ids.map(id=>stopById(id)?.name)).filter(Boolean));
-  const ids=new Set(G.stops.filter(x=>names.has(x.name) && dist(pos,x)<=400).map(x=>x.id));
+  let ids;
+  if(onlyIds) ids=new Set(onlyIds);      // konkretny słupek (np. z mapy na żywo)
+  else { const names=new Set(stopGroups.flatMap(g=>g.ids.map(id=>stopById(id)?.name)).filter(Boolean));
+    ids=new Set(G.stops.filter(x=>names.has(x.name) && dist(pos,x)<=400).map(x=>x.id)); }
   const out=new Map(); let rtOk=false;
   const nowD=new Date(), nowE=Date.now()/1000, nowS=nowD.getHours()*3600+nowD.getMinutes()*60+nowD.getSeconds();
   const list=()=>[...out.values()].filter(e=>e.etaS==null || (e.etaS>=-60 && e.etaS<=H))
@@ -787,7 +804,7 @@ async function suggestLines(pos, stopGroups, onUpdate, horizonMin){
     for(const v of vps){ const key=v.feed+':'+v.tripId; const e=out.get(key); const d=Math.round(dist(pos,v)); const sv=sugFromTrip(v);
       if(e){ Object.assign(e,{vehicle:sv.vehicle, vehicleRaw:sv.vehicleRaw, vehicleId:sv.vehicleId, d, brigade:e.brigade||sv.brigade}); if(e.src==='st') e.src='gps'; continue; }
       const sk=v.stopId? v.feed+':'+v.stopId : ''; const atStop=ids.has(sk);
-      if((atStop && d<=200) || d<=st.vehRadius) out.set(key, {...sv, d, etaS:0, src:'gps', atStop, stopKey: atStop? sk : ''}); }
+      if((atStop && d<=200) || (!onlyIds && d<=st.vehRadius)) out.set(key, {...sv, d, etaS:0, src:'gps', atStop, stopKey: atStop? sk : ''}); }
   }
   onUpdate && onUpdate(list(), rtOk);
   return list();
@@ -1416,7 +1433,7 @@ function punctHtml(list){
 function renderSet(){
   const s=S.settings; const v=(id,x)=>$('#'+id).value=x??'';
   v('s-backend',s.backend); v('s-key',s.key); v('s-buffer',s.buffer); v('s-vrad',s.vehRadius); v('s-depwin',s.depWindow||3); v('s-liveevery',s.liveEvery||5); v('s-rtmode',s.rtMode); v('s-vfield',s.vehField);
-  v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme);
+  v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme); v('s-basemap',s.basemap||'positron');
   v('s-post',s.postMode); v('s-fleet',s.fleetRules); v('s-postre',s.postRegex); $('#s-postmerge').checked=!!s.postMerge;
   $('#s-postre').style.display = s.postMode==='idre' ? '' : 'none';
   $('#s-btram').checked=!!s.brigadeTramsOnly; ['A','T','M'].forEach(f=>$('#s-f'+f).checked=s.feeds.includes(f));
@@ -1437,7 +1454,8 @@ function bindSet(){
   on('s-postmerge',e=>s.postMerge=e.checked);
   on('s-fleet',e=>{ s.fleetRules=e.value; FLEET=null; });
   on('s-data',e=>{ s.dataUrl=e.value.trim()||'./data/'; G.trips=null; G.tripsP=null; G.dep={}; loadStatic(); });
-  on('s-theme',e=>{ s.theme=e.value; applyTheme(); });
+  on('s-theme',e=>{ s.theme=e.value; applyTheme(); setBasemap(); });
+  on('s-basemap',e=>{ s.basemap=e.value; setBasemap(); });
   ['A','T','M'].forEach(f=>on('s-f'+f,()=>{ s.feeds=['A','T','M'].filter(x=>$('#s-f'+x).checked); if(!s.feeds.length) s.feeds=['A','T','M']; }));
   $('#b-test').onclick=async()=>{ if(!s.backend) return toast('Podaj adres Apps Script');
     try{ const j=await (await fetchT(`${s.backend}?action=ping&key=${encodeURIComponent(s.key)}`,{},15000)).json(); toast(j.ok?`Połączono z arkuszem „${j.sheet}”`:'Błąd: '+j.error); }
@@ -1705,11 +1723,27 @@ function midPoint(line){
   return line[line.length-1];
 }
 function rideDates(){ return [...new Set(visibleRides().map(r=>r.date).filter(Boolean))].sort(); }
+/** Podkład mapy: CARTO Positron / Voyager (jasne, stonowane; w trybie ciemnym Dark Matter) albo standardowy OSM. */
+function isDark(){ const t=S.settings.theme; return t? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+function setBasemap(){
+  if(!MAPSTATE.map || !window.L) return;
+  const kind=S.settings.basemap||'positron'; const dark=isDark();
+  const osmA='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const url = kind==='osm' ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    : `https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : (kind==='voyager' ? 'rastertiles/voyager' : 'light_all')}/{z}/{x}/{y}{r}.png`;
+  const key=url;
+  if(MAPSTATE.tilesKey===key) return;
+  if(MAPSTATE.tiles) MAPSTATE.map.removeLayer(MAPSTATE.tiles);
+  MAPSTATE.tiles=L.tileLayer(url,{maxZoom:20, subdomains:'abcd', attribution: kind==='osm'? osmA : osmA+' &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(MAPSTATE.map);
+  MAPSTATE.tiles.bringToBack(); MAPSTATE.tilesKey=key;
+  document.getElementById('map').classList.toggle('tiles-osm', kind==='osm');
+}
 async function ensureMap(){
   const L=await loadLeaflet(); if(!G.ok) await loadStatic();
   if(!MAPSTATE.map){
     MAPSTATE.map=L.map('map',{zoomControl:true, attributionControl:true}).setView([50.0614,19.9366],12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAPSTATE.map);
+    setBasemap();
+    try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setBasemap); }catch(e){}
     MAPSTATE.layer=L.layerGroup().addTo(MAPSTATE.map);
     LIVE.layer=L.layerGroup().addTo(MAPSTATE.map);
     MAPSTATE.map.on('zoomend moveend', ()=>{ requestAnimationFrame(declutter); if(MAPSTATE.mode==='live') drawLive(); });
@@ -1772,7 +1806,7 @@ async function renderMap(){
 }
 
 /* ---------------- mapa na żywo (GTFS-RT) ---------------- */
-const LIVE={ layer:null, markers:new Map(), vehicles:[], timer:null, pick:null, me:null, at:0, centered:false };
+const LIVE={ track:new Map(), layer:null, markers:new Map(), vehicles:[], timer:null, pick:null, me:null, at:0, centered:false };
 function stopLive(){ clearInterval(LIVE.timer); LIVE.timer=null; }
 /** Co ile sekund odświeżać mapę: z ustawień (domyślnie 5 s); przez Apps Script nie częściej niż co 15 s (limity Google). */
 function liveEvery(){ const v=Math.max(3, +S.settings.liveEvery||5); return G.rt.src==='Apps Script' ? Math.max(15,v) : v; }
@@ -1822,17 +1856,76 @@ function drawLive(){
     if(!b.contains([v.lat,v.lon])) continue;
     n++; seen.add(o.key);
     const cls=badgeCls(sg.line, sg.mode)+(o.delay>180?' late':'');
-    const html=`<span class="vm ${cls}">${esc(sg.line||'?')}</span>`;
+    const brg=liveBearing(o);
+    const r=-(10+String(sg.line||'?').length*4);   // promień strzałki rośnie z szerokością numeru linii
+    const html=`<span class="vmw ${badgeCls(sg.line, sg.mode)}"${brg!=null?` style="--b:${Math.round(brg)}deg;--r:${r}px"`:''}>${brg!=null?'<i class="arr"></i>':''}<span class="vm ${cls}">${esc(sg.line||'?')}</span></span>`;
     let m=LIVE.markers.get(o.key);
     if(!m){ m=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'vm-wrap', html, iconSize:[0,0]})}).addTo(LIVE.layer); LIVE.markers.set(o.key,m); m._html=html; }
     else { m.setLatLng([v.lat,v.lon]); if(m._html!==html){ m.setIcon(L.divIcon({className:'vm-wrap', html, iconSize:[0,0]})); m._html=html; } }
     m.off('click'); m.on('click',()=>livePopup(o, m));
   }
   for(const [k,m] of LIVE.markers) if(!seen.has(k)){ LIVE.layer.removeLayer(m); LIVE.markers.delete(k); }
+  drawLiveStops(b);
   const age=LIVE.at? Math.round((Date.now()-LIVE.at)/1000) : null;
   const fAge=LIVE.feedTs? Math.max(0,Math.round(Date.now()/1000-LIVE.feedTs)) : null;
   $('#live-status').textContent = `${n} pojazdów w widoku · ${LIVE.vehicles.length} łącznie` + (G.rt.src? ` · ${G.rt.src}` : '')
     + ` · co ${liveEvery()} s` + (fAge!=null? ` · najnowsza pozycja sprzed ${fAge} s` : '');
+}
+/* ---- przystanki na mapie na żywo: słupki od przybliżenia 15, dotknięcie → 5 najbliższych odjazdów ---- */
+function postGroups(){
+  if(LIVE.posts && LIVE.postsN===G.stops.length) return LIVE.posts;
+  // ten sam słupek występuje osobno w kanałach A, T i M – łączymy po nazwie, numerze i położeniu (do 15 m)
+  const out=[], byLbl=new Map();
+  for(const s0 of G.stops){ const lbl=stopLabel(s0); const lst=byLbl.get(lbl)||[];
+    const g=lst.find(x=>dist(x,s0)<=15);
+    if(g){ g.ids.push(s0.id); g.feeds.add(s0.feed); }
+    else { const n={label:lbl, lat:s0.lat, lon:s0.lon, ids:[s0.id], feeds:new Set([s0.feed])}; out.push(n); lst.push(n); byLbl.set(lbl,lst); } }
+  LIVE.posts=out; LIVE.postsN=G.stops.length; return out;
+}
+function drawLiveStops(bounds){
+  if(!LIVE.stopLayer){ LIVE.stopLayer=L.layerGroup().addTo(MAPSTATE.map); LIVE.stopMarkers=new Map(); }
+  const show=MAPSTATE.map.getZoom()>=15; const seen=new Set();
+  if(show) for(const g of postGroups()){ if(!bounds.contains([g.lat,g.lon])) continue; seen.add(g.label+g.lat);
+    if(LIVE.stopMarkers.has(g.label+g.lat)) continue;
+    const tram=g.feeds.has('T'), bus=g.feeds.has('A')||g.feeds.has('M');
+    const col = tram&&!bus ? cssVar('--tram') : bus&&!tram ? cssVar('--bus') : cssVar('--ink2');
+    const m=L.circleMarker([g.lat,g.lon],{radius:6, color:'#fff', weight:2, fillColor:col, fillOpacity:1}).addTo(LIVE.stopLayer);
+    m.on('click',()=>stopPopup(g,m)); LIVE.stopMarkers.set(g.label+g.lat,m); }
+  for(const [k,m] of LIVE.stopMarkers) if(!seen.has(k)){ LIVE.stopLayer.removeLayer(m); LIVE.stopMarkers.delete(k); }
+}
+async function stopPopup(g, m){
+  m.bindPopup(`<div class="lpop"><b>${esc(g.label)}</b><div class="status"><i class="spin"></i> szukam odjazdów…</div></div>`,{maxWidth:280,minWidth:240}).openPopup();
+  let list=[];
+  try{ list=await suggestLines({lat:g.lat, lon:g.lon}, [], null, 90, g.ids); }catch(e){ console.warn(e); }
+  const top=list.filter(e=>e.etaS==null || e.etaS>=-30).slice(0,5); const W=(S.settings.depWindow||3)*60;
+  const rows=top.map((e,i)=>`<button class="dl" data-i="${i}"><span class="badge ${badgeCls(e.line,e.mode)}">${esc(e.line||'?')}</span>
+      <span>${e.headsign?'→ '+esc(e.headsign):''}<small>${[e.vehicle, e.brigade&&('bryg. '+e.brigade), e.delay>60&&('+'+Math.round(e.delay/60)+' min'), e.src==='st'&&'rozkład'].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</small></span>
+      <span class="t dev ${e.src!=='st'&&e.etaS<=W?'ontime':''}">${e.src==='st'? esc(e.sched) : etaTxt(e.etaS)}</span></button>`).join('');
+  m.setPopupContent(`<div class="lpop"><b>${esc(g.label)}</b>${rows || '<div class="small faint" style="margin-top:6px">Brak odjazdów w ciągu 90 min.</div>'}
+    ${rows?`<div class="small faint" style="margin-top:6px">${LIVE.pick?'Dotknij odjazdu, aby go wybrać.':'Dotknij odjazdu, aby przygotować przejazd.'}</div>`:''}</div>`);
+  setTimeout(()=>{ document.querySelectorAll('.leaflet-popup .lpop .dl').forEach(b=>b.onclick=()=>pickDeparture(top[+b.dataset.i], g)); },0);
+}
+function pickDeparture(e, g){
+  const p=LIVE.pick; const d=p? {...p.draft} : { id:uid(), from:'', line:'', brigade:'', vehicle:'', to:'', arr:'', notes:'', mode:'' };
+  Object.assign(d,{ line:e.line, mode:e.mode, headsign:e.headsign, vehicle:e.vehicle||'', vehicleRaw:e.vehicleRaw||'', vehicleId:e.vehicleId||'', tripId:e.tripId||'', feed:e.feed,
+    routeKey: e.feed&&e.routeId? e.feed+':'+e.routeId : (tripInfo(e.feed,e.tripId)?.routeKey||''),
+    brigade:(S.settings.brigadeTramsOnly && e.mode!=='T') ? '' : (e.brigade||''),
+    from: stopLabel(stopById(e.stopKey) || {name:g.label, code:''}) });
+  LIVE.pick=null; MAPSTATE.mode='rides'; if(MAPSTATE.map) MAPSTATE.map.closePopup();
+  show('ride'); startRide(d);
+}
+
+/** Kurs pojazdu: z GTFS-RT (position.bearing), a gdy go brak – z przesunięcia od poprzedniej pozycji (min. 8 m). */
+function liveBearing(o){
+  const {v}=o; const k=o.key; const prev=LIVE.track.get(k);
+  let b = (typeof v.bearing==='number' && isFinite(v.bearing) && v.bearing!==0) ? v.bearing : null;
+  if(b==null && prev){
+    if(dist(prev,v)>=8){ const toR=Math.PI/180, la1=prev.lat*toR, la2=v.lat*toR, dl=(v.lon-prev.lon)*toR;
+      b=(Math.atan2(Math.sin(dl)*Math.cos(la2), Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dl))/toR+360)%360; }
+    else b=prev.b;
+  }
+  if(!prev || dist(prev,v)>=8 || b!==prev.b) LIVE.track.set(k,{lat:v.lat, lon:v.lon, b});
+  return b;
 }
 function livePopup(o, m){
   const {v, sg}=o; const age=v.ts? Math.round(Date.now()/1000-v.ts) : null; const col=rideColor({line:sg.line, mode:sg.mode});
