@@ -135,6 +135,7 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .tag .ic{margin-right:5px}
 .dev{font-weight:700} .dev.late{color:var(--err)} .dev.early{color:var(--warn)} .dev.ontime{color:var(--ok)}
 .schedline{font-size:12.5px;color:var(--ink3);margin:6px 2px 0}
+.filt .cands{gap:6px}
 .cand.sel{border-color:var(--tram);box-shadow:0 0 0 3px var(--tram-soft)}
 .sug{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:12px;border-radius:14px;
   border:1px solid var(--line);background:var(--card);margin-top:8px;cursor:pointer;text-align:left}
@@ -167,6 +168,12 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .legend{display:flex;gap:14px;font-size:12px;color:var(--ink3);margin:8px 2px 0;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .leaflet-container{font:inherit}
+.vm{display:inline-block;min-width:26px;padding:0 5px;border-radius:7px;font:700 11.5px/18px -apple-system,system-ui,sans-serif;color:#fff;text-align:center;
+  background:var(--tram);border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-50%)}
+.vm.A{background:var(--bus)} .vm.N{background:var(--night)} .vm.late{box-shadow:0 0 0 2px var(--err),0 1px 4px rgba(0,0,0,.35)}
+.vm-wrap{background:none;border:0}
+.lpop b.l{display:inline-block;padding:0 6px;border-radius:6px;color:#fff}
+.lpop .btn{margin-top:8px;height:34px;width:100%}
 .leaflet-tooltip.lbl{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:2px 6px;font-size:11.5px;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap}
 .leaflet-tooltip.lbl::before{display:none}
 .lbl-ride{display:flex;align-items:center;gap:5px;padding:2px 6px 2px 2px!important}
@@ -186,6 +193,10 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .bars{padding:12px 14px}
 .brow{display:grid;grid-template-columns:minmax(64px,auto) 1fr 44px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
 .brow .lbl{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.brow.drill{cursor:pointer;border-radius:8px}
+.brow.drill:active{background:var(--bg2)}
+.bars .brow:has(.dev){grid-template-columns:minmax(64px,auto) 1fr 92px}
+.bars .brow.drill.wdrow{grid-template-columns:minmax(40px,auto) 1fr 36px 56px}
 .bars.wide .brow{grid-template-columns:minmax(0,1.6fr) 1fr 36px}
 .bars.wide .brow .lbl{max-width:none;font-size:13px}
 .brow .trk{height:10px;background:var(--bg2);border-radius:6px;overflow:hidden}
@@ -239,8 +250,16 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 <main id="v-map" class="view">
   <div class="wrap">
     <div class="top"><div><small id="map-sub"></small><h1>Mapa</h1></div><div class="inl"><button class="btn sm" id="m-lbl">Etykiety</button><button class="btn sm" id="m-all" style="display:none">Cały dzień</button></div></div>
+    <div class="seg" id="m-mode"><button data-m="rides" class="on">Moje przejazdy</button><button data-m="live">Na żywo</button></div>
+    <div id="m-live-bar" style="display:none">
+      <div class="card" id="pick-banner" style="display:none;padding:10px 12px;margin-top:10px;border-color:var(--tram)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="small"><b>Wybierz pojazd</b>, którym jedziesz – dotknij go na mapie.</span><button class="btn sm" id="pick-cancel">Wróć</button></div></div>
+      <div class="inl" style="margin-top:10px"><input class="f" id="live-q" placeholder="filtr linii, np. 50 lub 140, 152" inputmode="text" autocomplete="off"><button class="btn" id="live-me" aria-label="moja pozycja" style="height:46px">📍</button></div>
+      <div class="status" id="live-status"></div>
+    </div>
+    <div id="m-rides-bar">
     <div class="mapbar"><button class="btn" id="m-prev" aria-label="poprzedni dzień z przejazdami">‹</button><input class="f" type="date" id="m-date"><button class="btn" id="m-next" aria-label="następny dzień z przejazdami">›</button></div>
     <div class="legend"><span><i style="background:var(--tram)"></i>tramwaj</span><span><i style="background:var(--bus)"></i>autobus</span><span><i style="background:var(--night)"></i>nocny</span><span><i style="background:none;border-top:3px dashed var(--ink3);height:0"></i>przerywana – brak trasy w rozkładzie</span></div>
+    </div>
   </div>
   <div id="map"></div>
   <div class="wrap"><div id="map-list"></div></div>
@@ -272,7 +291,10 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
         <div class="field"><label>Bufor przystanku [m]</label><input class="f num" id="s-buffer" type="number" inputmode="numeric" min="5" max="200"></div>
         <div class="field"><label>Promień szukania pojazdu [m]</label><input class="f num" id="s-vrad" type="number" inputmode="numeric" min="10" max="500"></div>
       </div>
-      <div class="field"><label>Podpowiadaj odjazdy w ciągu [min]</label><input class="f num" id="s-depwin" type="number" inputmode="numeric" min="1" max="30"></div>
+      <div class="row2">
+        <div class="field"><label>Podpowiadaj odjazdy w ciągu [min]</label><input class="f num" id="s-depwin" type="number" inputmode="numeric" min="1" max="30"></div>
+        <div class="field"><label>Mapa na żywo: odświeżanie [s]</label><input class="f num" id="s-liveevery" type="number" inputmode="numeric" min="3" max="120"></div>
+      </div>
       <div class="field"><label>Pobieranie GTFS-RT</label>
         <select class="f" id="s-rtmode"><option value="auto">Automatycznie (bezpośrednio, a gdy się nie da – przez Apps Script)</option><option value="proxy">Zawsze przez Apps Script</option><option value="direct">Zawsze bezpośrednio z ZTP</option></select></div>
       <div class="field"><label>Źródła (kanały ZTP)</label>
@@ -280,7 +302,7 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
       <div class="field"><label>Numer taborowy z pola</label>
         <select class="f" id="s-vfield"><option value="auto">Automatycznie (label → license_plate → id)</option><option value="label">vehicle.label</option><option value="license_plate">vehicle.license_plate</option><option value="id">vehicle.id</option></select></div>
       <div class="field"><label>Brygada</label>
-        <select class="f" id="s-brule"><option value="auto">Automatycznie: kolejność bloku w linii (np. blok 650 = 5. blok linii 18 → bryg. 5)</option><option value="block">Numer bloku bez zmian</option><option value="regex">Wyrażenie regularne na trip_id</option></select>
+        <select class="f" id="s-brule"><option value="auto">Automatycznie (autobusy: 138-04 → 4; tramwaje: kolejność bloku w linii)</option><option value="block">Numer bloku bez zmian</option><option value="regex">Wyrażenie regularne na trip_id</option></select>
         <input class="f" id="s-bregex" style="margin-top:8px" placeholder="np. block_(\d+)_ — grupa 1 = brygada" autocapitalize="off"></div>
       <div class="sw"><span>Brygadę zapisuj tylko dla tramwajów</span><input type="checkbox" id="s-btram"></div>
       <div class="field"><label>Numer słupka przystanku</label>
@@ -451,10 +473,12 @@ function ensureTrips(){
     .then(j=>{ G.trips=j; return j; }).catch(()=>{ G.tripsP=null; return null; });
   return G.tripsP;
 }
+/** Wersja danych (data wygenerowania rozkładu) w adresie – pozwala trzymać pliki w pamięci telefonu do następnej aktualizacji. */
+const dataVer = () => G.generated ? '?v='+encodeURIComponent(G.generated) : '';
 async function loadDep(d){
   const k = fmtDate(d).replace(/-/g,'');
   if(G.dep[k]!==undefined) return G.dep[k];
-  try{ const r=await fetchT(S.settings.dataUrl.replace(/\/?$/,'/')+`dep-${k}.json`, {}, 20000); G.dep[k] = r.ok? await r.json() : null; }
+  try{ const r=await fetchT(S.settings.dataUrl.replace(/\/?$/,'/')+`dep-${k}.json`+dataVer(), {}, 20000); G.dep[k] = r.ok? await r.json() : null; }
   catch(e){ G.dep[k]=null; }
   return G.dep[k];
 }
@@ -482,7 +506,7 @@ const stopById = id => G.stops.find(s=>s.id===id);
 const SCHED={}, SCHEDP={};
 function loadSched(rk){
   if(rk in SCHED) return Promise.resolve(SCHED[rk]);
-  if(!SCHEDP[rk]) SCHEDP[rk]=fetchT(S.settings.dataUrl.replace(/\/?$/,'/')+'sched/'+rk.replace(/:/g,'_').replace(/[^A-Za-z0-9_-]/g,'_')+'.json',{},15000)
+  if(!SCHEDP[rk]) SCHEDP[rk]=fetchT(S.settings.dataUrl.replace(/\/?$/,'/')+'sched/'+rk.replace(/:/g,'_').replace(/[^A-Za-z0-9_-]/g,'_')+'.json'+dataVer(),{},15000)
     .then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ SCHED[rk]=j; delete SCHEDP[rk]; return j; });
   return SCHEDP[rk];
 }
@@ -597,19 +621,25 @@ function decodeTU(buf, feed){
 }
 function b64ToBuf(b64){ const bin=atob(b64); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u.buffer; }
 
-const RTC = {};   // cache: nazwa -> {at, buf}
+const RTC = {}; const RTFAIL = {};   // cache: nazwa -> {at, buf}
 async function getFeeds(names, maxAge=15000){
   const now=Date.now(); const res={}; const need=[];
-  for(const n of names){ if(RTC[n] && now-RTC[n].at<maxAge) res[n]=RTC[n].buf; else need.push(n); }
-  if(!need.length) return res;
+  for(const n of names){ if(RTC[n] && now-RTC[n].at<maxAge) res[n]=RTC[n].buf;
+    else if(RTFAIL[n] && now-RTFAIL[n]<300000) continue;      // kanał niedawno niedostępny (np. 404) – nie pytamy co chwilę
+    else need.push(n); }
+  if(!need.length){ if(Object.keys(res).length || !names.length) return res; throw new Error(G.rt.msg||'kanały GTFS-RT niedostępne'); }
   const st=S.settings; let src=null, errs=[];
   const tryDirect = st.rtMode==='direct' || (st.rtMode==='auto' && G.directOk!==false);
   if(tryDirect){
     const rs = await Promise.allSettled(need.map(n=>fetchT(RT_URL+n+'.pb?t='+now,{cache:'no-store'},8000).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })));
     const okN = rs.filter(r=>r.status==='fulfilled').length;
-    rs.forEach((r,i)=>{ if(r.status==='fulfilled'){ RTC[need[i]]={at:now,buf:r.value}; res[need[i]]=r.value; } });
+    rs.forEach((r,i)=>{ if(r.status==='fulfilled'){ RTC[need[i]]={at:now,buf:r.value}; res[need[i]]=r.value; delete RTFAIL[need[i]]; }
+      else if(/^HTTP 4/.test(r.reason?.message||'')) RTFAIL[need[i]]=now; });
     if(okN){ G.directOk=true; src='ZTP'; if(okN<need.length) errs.push('część kanałów niedostępna'); }
-    else { const e=rs[0].reason; errs.push('bezpośrednio: '+(e&&e.message)); if(st.rtMode==='auto') G.directOk=false; }
+    else { const e=rs[0].reason; errs.push('bezpośrednio: '+(e&&e.message));
+      // tylko błąd sieci/CORS (nie brak pliku) oznacza, że bezpośrednie pobieranie nie działa
+      if(st.rtMode==='auto' && rs.every(r=>!/^HTTP /.test(r.reason?.message||''))) G.directOk=false;
+      if(Object.keys(res).length) src='ZTP'; }
   }
   if(!src && st.rtMode!=='direct' && st.backend){
     try{
@@ -653,7 +683,12 @@ function fleet(){
   FLEET={exact, list, rules}; FLEET_N=S.rides.length; return FLEET;
 }
 function resolveVehicle(raw, mode, feed){
-  const v=String(raw||'').trim(); if(!/^\d{1,4}$/.test(v)) return v.toUpperCase();
+  const v0=String(raw||'').trim(); if(!/^\d{1,5}$/.test(v0)) return v0.toUpperCase();
+  const full=resolveVehicleN(v0, mode, feed); if(full!==v0 || v0.length<=3) return full;
+  // dane na żywo podają czasem numer z dodatkową cyfrą z przodu (np. 3138 dla BA138) – próbujemy trzech ostatnich cyfr
+  const core=v0.slice(-3); const r=resolveVehicleN(core, mode, feed); return r!==core ? r : v0;
+}
+function resolveVehicleN(v, mode, feed){
   const n=+v, F=fleet();
   const groups = FEED_LETTERS[feed] ? [feed] : (mode==='T' ? ['T'] : ['A','M']);
   // 1) ten sam numer w historii (przy kilku możliwych kanałach – najnowszy wpis)
@@ -676,6 +711,9 @@ function brigadeOf(tripId, info, line, feed){
   if(st.brigadeRule==='regex' && st.brigadeRegex){ try{ const m=new RegExp(st.brigadeRegex).exec(tripId||''); return m? (m[1]??m[0]) : ''; }catch(e){ return ''; } }
   let block = info?.block || ((tripId||'').match(/block_(\d+)/)||[])[1] || '';
   if(st.brigadeRule==='block' || !block) return block;
+  // autobusy MPK i Mobilis: blok to wprost „linia-brygada”, np. 138-04 → 4; kurs innej linii, np. 139-04 → 139/4
+  const lb = String(block).match(/^([A-Z]?\d+)-(\d+)([A-Z]*)$/);
+  if(lb) return (lb[1]===String(line) ? String(+lb[2]) : lb[1]+'/'+(+lb[2])) + lb[3];
   // numer brygady = kolejność bloku wśród bloków linii w danym typie dnia (wyliczane przy budowie trips.json)
   const svc = info?.svc || ((tripId||'').match(/(service_[A-Za-z0-9]+)/)||[])[1] || '';
   const br = G.trips?.brig?.[(feed||'')+':'+block+'|'+svc];
@@ -686,54 +724,72 @@ function brigadeOf(tripId, info, line, feed){
 function sugFromTrip(o){   // o: {feed, tripId, routeId, veh, ...}
   const info=tripInfo(o.feed, o.tripId); const L=lineOf(o.feed, o.routeId, info);
   return { feed:o.feed, tripId:o.tripId||'', routeId:o.routeId||'', line:L.line, mode:L.mode, headsign:info?.headsign||'',
-    vehicle:resolveVehicle(vehName(o.veh||{}), L.mode, o.feed), vehicleId:o.veh?.id||'', brigade:brigadeOf(o.tripId, info, L.line, o.feed), block:info?.block||'' };
+    vehicle:resolveVehicle(vehName(o.veh||{}), L.mode, o.feed), vehicleRaw:vehName(o.veh||{}), vehicleId:o.veh?.id||'', brigade:brigadeOf(o.tripId, info, L.line, o.feed), block:info?.block||'' };
 }
 
-/** Podpowiedzi odjazdów: wszystkie słupki zespołu przystankowego (nie tylko najbliższy), sortowane po czasie do odjazdu.
-    Każda podpowiedź niesie słupek, z którego odjeżdża kurs – po wyborze linii przystanek początkowy ustawia się na ten słupek. */
+/** Odjazdy z zespołu przystankowego (wszystkie słupki) w oknie czasowym.
+    Podstawą jest rozkład kursów (data/sched) – każdy kurs zatrzymujący się na słupku; dane na żywo (TripUpdates)
+    przesuwają godzinę o opóźnienie, a pozycje pojazdów (VehiclePositions) dopisują numer boczny i odległość.
+    Kursy obecne tylko w danych na żywo oraz pojazdy stojące na przystanku też trafiają na listę. */
 async function suggestLines(pos, stopGroups, onUpdate, horizonMin){
   const st=S.settings, feeds=st.feeds, H=(horizonMin||st.depWindow||3)*60;
   const names=new Set(stopGroups.flatMap(g=>g.ids.map(id=>stopById(id)?.name)).filter(Boolean));
   const ids=new Set(G.stops.filter(x=>names.has(x.name) && dist(pos,x)<=400).map(x=>x.id));
-  const out=new Map(); let rtOk=false; const now=Date.now()/1000;
-  const list=()=>[...out.values()].sort((a,b)=>(a.etaS??0)-(b.etaS??0) || (a.d??1e9)-(b.d??1e9));
+  const out=new Map(); let rtOk=false;
+  const nowD=new Date(), nowE=Date.now()/1000, nowS=nowD.getHours()*3600+nowD.getMinutes()*60+nowD.getSeconds();
+  const list=()=>[...out.values()].filter(e=>e.etaS==null || (e.etaS>=-60 && e.etaS<=H))
+    .sort((a,b)=>(a.etaS??0)-(b.etaS??0) || (a.d??1e9)-(b.d??1e9));
   const tripsP=ensureTrips();
+  // 1) rozkład: kursy zatrzymujące się na słupkach zespołu (dziś + kursy po północy z wczoraj)
+  try{
+    const dj=await loadDep(nowD); const rks=new Set();
+    if(dj) for(const id of ids) for(const k in (dj.stops[id]||{})) rks.add(dj.routes[+k.split('|')[0]]);
+    const D=fmtDate(nowD).replace(/-/g,''), P=fmtDate(new Date(nowD-864e5)).replace(/-/g,'');
+    await Promise.all([...rks].map(async rk=>{
+      const sh=await loadSched(rk); if(!sh) return; const feed=rk.split(':')[0]; const R=G.routes[rk];
+      const aD=new Set(sh.act[D]||[]), aP=new Set(sh.act[P]||[]);
+      for(const tid in sh.trips){ const tr=sh.trips[tid]; const last=tr[2].length-1;
+        tr[2].forEach(([si,,dsec],i)=>{ if(i===last || !ids.has(sh.stops[si])) return;
+          for(const shift of [aD.has(tr[0])?0:null, aP.has(tr[0])&&dsec>=86400?86400:null]){ if(shift==null) continue;
+            const sched=dsec-shift, eta=sched-nowS; if(eta<-1800 || eta>H+1800) continue;
+            out.set(feed+':'+tid, { feed, tripId:tid, routeId:rk.split(':').slice(1).join(':'), line:R?String(R[0]):'', mode:R&&(R[1]===0||R[1]===900)?'T':(feed==='T'?'T':'A'),
+              headsign:tr[1], schedS:sched, etaS:eta, sched:secToHms(sched).slice(0,5), stopKey:sh.stops[si], src:'st', vehicle:'', brigade:'' }); } }); }
+    }));
+  }catch(e){ console.warn('rozkład', e); }
+  onUpdate && onUpdate(list(), false);
+  // 2) dane na żywo
   let vps=[];
   try{
     const bufs=await getFeeds(feeds.map(f=>'VehiclePositions_'+f)); await tripsP; rtOk=true;
     for(const f of feeds){ const b=bufs['VehiclePositions_'+f]; if(b) vps.push(...decodeVP(b,f)); }
-    for(const v of vps){ const d=dist(pos,v); const sk=v.stopId? v.feed+':'+v.stopId : ''; const atStop=ids.has(sk);
-      if((atStop && d<=200) || d<=st.vehRadius) out.set(v.feed+':'+(v.tripId||v.veh.id), {...sugFromTrip(v), d:Math.round(d), etaS:0, src:'gps', atStop, stopKey: atStop? sk : ''}); }
   }catch(e){ console.warn(e); }
-  onUpdate && onUpdate(list(), rtOk);
-  // prognozy odjazdów (GTFS-RT TripUpdates) ze wszystkich słupków zespołu
-  if(rtOk && ids.size){
+  if(rtOk){
+    // brygada z rozkładu dla kursów znanych z sched
+    for(const e of out.values()){ const info=tripInfo(e.feed,e.tripId); if(info) e.brigade=brigadeOf(e.tripId, info, e.line, e.feed); }
     try{
       const bufs=await getFeeds(feeds.map(f=>'TripUpdates_'+f), 30000);
-      const vByTrip=new Map(vps.filter(v=>v.tripId).map(v=>[v.feed+':'+v.tripId, v]));
       for(const f of feeds){ const b=bufs['TripUpdates_'+f]; if(!b) continue;
         for(const tu of decodeTU(b,f)){
-          const stu=tu.stus.find(x=>ids.has(f+':'+x.stopId) && ((x.dep||x.arr)?.time||0)>=now-90); if(!stu) continue;
-          const t=(stu.dep||stu.arr).time; const etaS=t-now; if(etaS>H) continue;
-          const key=f+':'+tu.tripId; const prev=out.get(key); const v=vByTrip.get(key);
-          const e={...sugFromTrip(tu), ...(prev||{}), src: prev? 'gps+tu' : 'tu', etaS:Math.max(0,etaS), stopKey:f+':'+stu.stopId, delay:(stu.dep||stu.arr).delay};
-          if(v && !prev){ const sv=sugFromTrip(v); Object.assign(e,{vehicle:sv.vehicle, vehicleId:sv.vehicleId, brigade:e.brigade||sv.brigade, d:Math.round(dist(pos,v))}); }
-          out.set(key, e); } }
+          const key=f+':'+tu.tripId; const e=out.get(key);
+          const stu=tu.stus.find(x=>ids.has(f+':'+x.stopId));
+          if(e){   // kurs z rozkładu: przesuwamy o prognozę
+            let t=stu && (stu.dep||stu.arr)?.time, delay=stu && (stu.dep||stu.arr)?.delay;
+            if(t==null && delay==null){ const prev=tu.stus.filter(x=>(x.dep||x.arr)?.delay!=null).pop(); delay=prev? (prev.dep||prev.arr).delay : tu.delay; }
+            if(t!=null){ e.etaS=t-nowE; e.delay=Math.round(t-nowE-(e.schedS-nowS)); }
+            else if(delay!=null){ e.etaS=e.schedS+delay-nowS; e.delay=delay; }
+            e.src='tu'; continue; }
+          if(!stu) continue;   // kurs spoza rozkładu, ale z prognozą dla naszego słupka
+          const t=(stu.dep||stu.arr)?.time; if(t==null) continue;
+          out.set(key, {...sugFromTrip(tu), etaS:t-nowE, stopKey:f+':'+stu.stopId, src:'tu', delay:(stu.dep||stu.arr).delay});
+        } }
     }catch(e){ console.warn(e); }
-    onUpdate && onUpdate(list(), rtOk);
+    // pojazdy: numer boczny i odległość dla kursów z listy; pojazdy stojące na przystanku dopisujemy
+    for(const v of vps){ const key=v.feed+':'+v.tripId; const e=out.get(key); const d=Math.round(dist(pos,v)); const sv=sugFromTrip(v);
+      if(e){ Object.assign(e,{vehicle:sv.vehicle, vehicleRaw:sv.vehicleRaw, vehicleId:sv.vehicleId, d, brigade:e.brigade||sv.brigade}); if(e.src==='st') e.src='gps'; continue; }
+      const sk=v.stopId? v.feed+':'+v.stopId : ''; const atStop=ids.has(sk);
+      if((atStop && d<=200) || d<=st.vehRadius) out.set(key, {...sv, d, etaS:0, src:'gps', atStop, stopKey: atStop? sk : ''}); }
   }
-  // rozkład statyczny – gdy brak danych na żywo lub nic nie znaleziono
-  if(ids.size && (!rtOk || out.size===0)){
-    const dj=await loadDep(new Date());
-    if(dj){ const n=new Date(); const ns=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
-      for(const id of ids){ const so=dj.stops[id]; if(!so) continue;
-        for(const k in so){ const [ri,hi]=k.split('|').map(Number); for(const m of so[k]){ const etaS=m*60-ns; if(etaS<-60 || etaS>H) continue;
-          const rk=dj.routes[ri]; const feed=rk.split(':')[0]; const r=G.routes[rk];
-          out.set('st:'+id+':'+k+':'+m, {feed, line:r?String(r[0]):'', mode:r&&(r[1]===0||r[1]===900)?'T':(feed==='T'?'T':'A'), headsign:dj.heads[hi],
-            etaS:Math.max(0,etaS), sched:pad(Math.floor(m/60)%24)+':'+pad(m%60), src:'st', vehicle:'', brigade:'', tripId:'', stopKey:id}); } } }
-    }
-    onUpdate && onUpdate(list(), rtOk);
-  }
+  onUpdate && onUpdate(list(), rtOk);
   return list();
 }
 
@@ -899,15 +955,23 @@ function stopCandsHtml(groups, sel, extra){
   return `<div class="cands">${items.map(c=>`<button type="button" class="cand ${c.name===sel?'sel':''}" data-stop="${esc(c.name)}"><b>${esc(c.name)}</b><small>${esc(c.note)}</small></button>`).join('')}</div>`;
 }
 function etaTxt(e){ if(e==null) return ''; const m=Math.round(e/60); return e<45 ? 'teraz' : `za ${m} min`; }
-function sugHtml(list, selObj){
+function sugHtml(list, selObj, ctx){
   if(!list.length) return '';
-  const W=(S.settings.depWindow||3)*60;
-  return list.slice(0,10).map((s,i)=>{
-    const k=String(i); const post=s.stopKey? postOf(stopById(s.stopKey)) : '';
+  const W=(S.settings.depWindow||3)*60; const f=ctx||{};
+  const posts=[...new Set(list.map(s=>s.stopKey? postOf(stopById(s.stopKey)) : '').filter(Boolean))].sort();
+  const lines=[...new Set(list.map(s=>s.line).filter(Boolean))].sort((a,b)=>(a.length-b.length)||a.localeCompare(b));
+  const chip=(kind,val,label,on)=>`<button type="button" class="cand ${on?'sel':''}" data-f="${kind}" data-v="${esc(val)}" style="padding:5px 10px">${label}</button>`;
+  const filt = (posts.length>1 || lines.length>1) ? `<div class="filt">
+      ${posts.length>1?`<div class="cands" style="margin-top:4px"><span class="small faint" style="align-self:center">słupek</span>${chip('post','', 'wszystkie', !f.fPost)}${posts.map(p=>chip('post',p,esc(p),f.fPost===p)).join('')}</div>`:''}
+      ${lines.length>1?`<div class="cands" style="margin-top:2px"><span class="small faint" style="align-self:center">linia</span>${chip('line','', 'wszystkie', !f.fLine)}${lines.map(l=>chip('line',l,`<span class="badge sm ${badgeCls(l)}" style="min-width:28px;height:22px;font-size:12.5px">${esc(l)}</span>`,f.fLine===l)).join('')}</div>`:''}
+    </div>` : '';
+  const shown=list.map((s,i)=>[s,i]).filter(([s])=>(!f.fPost || (s.stopKey && postOf(stopById(s.stopKey))===f.fPost)) && (!f.fLine || s.line===f.fLine));
+  return filt + `<div class="small faint" style="margin:6px 2px 0">${shown.length} z ${list.length} odjazdów</div>` + shown.map(([s,i])=>{
+    const post=s.stopKey? postOf(stopById(s.stopKey)) : '';
     const right = s.src==='st' ? `<span class="src st">${esc(s.sched)}</span>` : `<span class="src ${s.etaS<=W?'gps':'tu'}">${etaTxt(s.etaS)}</span>`;
     const det=[post&&('słupek '+post), s.vehicle&&(vIcon(s.line,s.mode)+' '+s.vehicle), s.brigade&&('bryg. '+s.brigade), s.d!=null&&(s.d+' m'),
-      s.src==='st'&&'rozkład', s.atStop&&'na przystanku', s.delay>60&&('+'+Math.round(s.delay/60)+' min')].filter(Boolean).join(' · ');
-    return `<button type="button" class="sug ${selObj===s?'sel':''}" data-sug="${k}"><span class="badge ${badgeCls(s.line,s.mode)}">${esc(s.line||'?')}</span>
+      s.src==='st'&&'rozkład', s.src!=='st'&&s.sched&&('rozkł. '+s.sched), s.atStop&&'na przystanku', s.delay>60&&('+'+Math.round(s.delay/60)+' min'), s.delay<-60&&(Math.round(s.delay/60)+' min')].filter(Boolean).join(' · ');
+    return `<button type="button" class="sug ${selObj===s?'sel':''}" data-sug="${i}"><span class="badge ${badgeCls(s.line,s.mode)}">${esc(s.line||'?')}</span>
       <span><div class="h">${s.headsign?'→ '+esc(s.headsign):esc(s.tripId||'kurs')}</div><div class="d">${esc(det)||'&nbsp;'}</div></span>${right}</button>`; }).join('');
 }
 
@@ -926,8 +990,9 @@ async function startRide(existing){
         ${stopCandsHtml(ctx.stops, d.from, extra)}</div>
       <div class="field"><label style="display:flex;justify-content:space-between;align-items:center">Linia – podpowiedzi <button type="button" class="btn sm" id="b-refresh" style="height:30px" ${ctx.busy?'disabled':''}>↻ Odśwież</button></label>
         <div class="status">${ctx.rtMsg||'<i class="spin"></i> szukam odjazdów…'}</div>
-        ${sugHtml(ctx.sugs, ctx.selObj)}
-        <button type="button" class="btn sm" id="b-horizon" style="margin-top:8px">${ctx.horizon? `Tylko najbliższe (${S.settings.depWindow||3} min)` : 'Pokaż odjazdy do 15 min'}</button></div>
+        ${sugHtml(ctx.sugs, ctx.selObj, ctx)}
+        <div class="inl" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="b-horizon">${ctx.horizon? `Tylko najbliższe (${S.settings.depWindow||3} min)` : 'Pokaż odjazdy do 15 min'}</button>
+          <button type="button" class="btn sm" id="b-pickmap">🗺 Wybierz pojazd z mapy</button></div></div>
       <div class="row3">
         <div class="field"><label>Linia</label><input class="f num" id="f-line" value="${esc(d.line)}" autocapitalize="characters"></div>
         <div class="field"><label>Brygada</label><input class="f num" id="f-brig" value="${esc(d.brigade)}"></div>
@@ -953,6 +1018,7 @@ async function startRide(existing){
       await suggestLines(pos, useStops, (list, rtOk)=>{ keepInputs(ctx); ctx.sugs=list;
         ctx.rtMsg = list.length ? (rtOk? 'najbliższe odjazdy ze wszystkich słupków – dotknij, aby wybrać' : 'GTFS-RT niedostępny – podpowiedzi z rozkładu') : (rtOk? `brak odjazdów w ciągu ${ctx.horizon?15:(S.settings.depWindow||3)} min – odśwież albo pokaż dalsze` : 'GTFS-RT niedostępny – wpisz ręcznie');
         if(ctx.selObj){ const same=list.find(x=>x.tripId && x.tripId===ctx.selObj.tripId); ctx.selObj=same||null; }
+        else if(ctx.draft.tripId){ const same=list.find(x=>x.tripId===ctx.draft.tripId); if(same){ ctx.selObj=same; if(same.stopKey){ const s0=stopById(same.stopKey); if(s0) ctx.draft.from=stopLabel(s0); } } }
         draw(); }, ctx.horizon? 15 : 0);
     }catch(e){ keepInputs(ctx); ctx.gpsMsg='⚠️ '+esc(e.message)+' – wpisz przystanek ręcznie'; ctx.rtMsg = ctx.rtMsg||'wpisz linię ręcznie';
       if(prevEndRecent && !ctx.draft.from) ctx.draft.from=prev.to; }
@@ -973,7 +1039,7 @@ function bindStart(ctx){
   const b=$('#sheet-body');
   b.querySelectorAll('[data-stop]').forEach(x=>x.onclick=()=>{ readDraft(ctx); ctx.draft.from=x.dataset.stop; ctx.redraw(); });
   b.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>{ readDraft(ctx); const s=ctx.sugs[+x.dataset.sug]; ctx.sel=x.dataset.sug; ctx.selObj=s;
-    Object.assign(ctx.draft,{ routeKey:(s.feed&&s.routeId? s.feed+':'+s.routeId : (tripInfo(s.feed,s.tripId)?.routeKey||'')), line:s.line, mode:s.mode, headsign:s.headsign, vehicle:s.vehicle||'', vehicleId:s.vehicleId||'', tripId:s.tripId||'', feed:s.feed,
+    Object.assign(ctx.draft,{ routeKey:(s.feed&&s.routeId? s.feed+':'+s.routeId : (tripInfo(s.feed,s.tripId)?.routeKey||'')), line:s.line, mode:s.mode, headsign:s.headsign, vehicle:s.vehicle||'', vehicleRaw:s.vehicleRaw||'', vehicleId:s.vehicleId||'', tripId:s.tripId||'', feed:s.feed,
       brigade: (S.settings.brigadeTramsOnly && s.mode!=='T') ? '' : (s.brigade||'') });
     // słupek, z którego odjeżdża wybrany kurs (prognoza GTFS-RT, pozycja pojazdu lub rozkład)
     if(s.stopKey){ const st=stopById(s.stopKey); if(st) ctx.draft.from=stopLabel(st); }
@@ -981,6 +1047,9 @@ function bindStart(ctx){
   $('#b-x').onclick=()=>{ if(S.prepared && S.prepared.id===ctx.draft.id){ S.prepared=null; save(); renderRide(); } closeSheet(); };
   $('#b-refresh').onclick=()=>{ if(!ctx.busy) ctx.search(); };
   $('#b-horizon').onclick=()=>{ if(ctx.busy) return; readDraft(ctx); ctx.horizon=!ctx.horizon; ctx.search(); };
+  b.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{ readDraft(ctx); const k=x.dataset.f==='post'?'fPost':'fLine'; ctx[k]=x.dataset.v||''; ctx.redraw(); });
+  $('#b-pickmap').onclick=()=>{ readDraft(ctx); const d={...ctx.draft}; const pos=ctx.pos; const sugs=ctx.sugs; closeSheet();
+    LIVE.pick={ draft:d, pos, sugs }; MAPSTATE.mode='live'; show('map'); };
   const finalize=()=>{ readDraft(ctx); const d=ctx.draft;
     d.mode = (ctx.selObj && d.line===ctx.selObj.line) ? ctx.selObj.mode : modeOf(d.line); return d; };
   $('#b-ok').onclick=()=>{ const d=finalize(); S.prepared={...d}; save(); closeSheet(); renderRide(); };
@@ -1209,8 +1278,7 @@ function renderStats(){
   const stops=(()=>{ const m=new Map(); for(const r of list) for(const s0 of [r.from,r.to]) if(s0){ const s=S.settings.postMerge? baseStopName(s0) : s0; m.set(s,(m.get(s)||0)+1); } return [...m.entries()].sort((a,b)=>b[1]-a[1]); })();
   const rel=cnt(r=>r.from&&r.to? r.from+' → '+r.to : '');
   const longest=list.filter(r=>durSec(r)!=null&&durSec(r)<6*3600).sort((a,b)=>durSec(b)-durSec(a))[0];
-  const bars=(arr,n,fmtL,modeF,wide)=>{ const top=arr.slice(0,n); const mx=top[0]?.[1]||1;
-    return `<div class="card bars${wide?' wide':''}">${top.map(([k,v])=>`<div class="brow"><span class="lbl">${fmtL?fmtL(k):esc(k)}</span><span class="trk"><i class="${modeF?modeF(k):''}" style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="v num">${v}</span></div>`).join('')}</div>`; };
+  const bars=(arr,n,fmtL,modeF,wide,drill)=>barsHtml(arr,n,fmtL,modeF,wide,drill);
   // miesiące (ostatnie 24 w zakresie)
   const months=new Map(); for(const r of list){ const k=r.date.slice(0,7); months.set(k,(months.get(k)||0)+1); }
   let mk=[...months.keys()].sort(); if(mk.length){ const out=[]; let [y,m]=mk[0].split('-').map(Number); const [ey,em]=mk[mk.length-1].split('-').map(Number);
@@ -1236,16 +1304,92 @@ function renderStats(){
     <div class="card"><div class="cols">${mk.map(k=>`<div class="c" title="${k}: ${months.get(k)||0}"><i style="height:${((months.get(k)||0)/mmx*100).toFixed(1)}%"></i></div>`).join('')}</div>
       <div class="cols-x">${mk.map((k,i)=>`<span>${(mk.length<=12||i%3===0)?PL_MON_S[+k.slice(5)-1]+(k.endsWith('-01')||i===0?" '"+k.slice(2,4):''):''}</span>`).join('')}</div></div>
     ${punctHtml(list)}
-    <h2>Najczęstsze linie</h2>${bars(lines,12,lineBadge,k=>modeOf(k))}
+    <h2>Najczęstsze linie <span class="faint small" style="text-transform:none;letter-spacing:0">· dotknij, aby zobaczyć szczegóły</span></h2>${bars(lines,15,lineBadge,k=>modeOf(k),false,k=>'line:'+k)}
     <h2>Pora odjazdu</h2>
     <div class="card"><div class="cols" style="height:110px">${hours.map((v,h)=>`<div class="c" title="${h}:00 – ${v}"><i style="height:${(v/hmx*100).toFixed(1)}%"></i></div>`).join('')}</div>
       <div class="cols-x">${hours.map((v,h)=>`<span>${h%3===0?h:''}</span>`).join('')}</div></div>
-    <h2>Dzień tygodnia</h2>${bars(['pon','wt','śr','czw','pt','sob','nd'].map((d,i)=>[d,wd[i]]),7)}
-    <h2>Najczęstsze pojazdy</h2>${bars(vehs,10)}
+    <h2>Dzień tygodnia</h2>${wdHtml(list)}
+    <h2>Najczęstsze pojazdy</h2>${bars(vehs,12,null,null,false,k=>'veh:'+k)}
     <h2>Najczęstsze przystanki</h2>${bars(stops,10,null,null,true)}
     <h2>Najczęstsze relacje</h2>${bars(rel,8,null,null,true)}
     <div style="height:20px"></div>`;
-  bindRideCards(body);
+  bindRideCards(body); bindDrill(body, list);
+}
+
+/* ---- szczegóły statystyk (po dotknięciu linii, dnia tygodnia lub pojazdu) ---- */
+const WD=['poniedziałek','wtorek','środa','czwartek','piątek','sobota','niedziela'], WDS=['pon','wt','śr','czw','pt','sob','nd'];
+const wdOf = r => { const d=new Date(r.date+'T12:00:00'); return isNaN(d)? -1 : (d.getDay()+6)%7; };
+const devA = r => { const d=r.schedArr? devSec(r.arr,r.schedArr) : null; return d!=null && Math.abs(d)<3600 ? d : null; };
+const devD = r => { const d=r.schedDep? devSec(r.dep,r.schedDep) : null; return d!=null && Math.abs(d)<3600 ? d : null; };
+const avgOf = a => a.length? Math.round(a.reduce((x,y)=>x+y,0)/a.length) : null;
+function barsHtml(arr,n,fmtL,modeF,wide,drill,valF){
+  const top=arr.slice(0,n); const mx=Math.max(1,...top.map(x=>x[1]));
+  return `<div class="card bars${wide?' wide':''}">${top.map(([k,v,extra])=>`<div class="brow${drill?' drill':''}" ${drill?`data-drill="${esc(drill(k))}"`:''}><span class="lbl">${fmtL?fmtL(k):esc(k)}</span><span class="trk"><i class="${modeF?modeF(k):''}" style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="v num">${valF?valF(v,extra):v}</span></div>`).join('')}</div>`;
+}
+/** Dzień tygodnia: liczba przejazdów + średnie odchylenie przyjazdu. */
+function wdHtml(list){
+  const rows=WDS.map((d,i)=>{ const sub=list.filter(r=>wdOf(r)===i); const da=sub.map(devA).filter(x=>x!=null); return [i, sub.length, avgOf(da)]; });
+  const mx=Math.max(1,...rows.map(r=>r[1]));
+  return `<div class="card bars">${rows.map(([i,n,dv])=>`<div class="brow drill wdrow" data-drill="wd:${i}"><span class="lbl">${WDS[i]}</span><span class="trk"><i style="width:${(n/mx*100).toFixed(1)}%"></i></span><span class="v num">${n}</span><span class="v num dev ${devCls(dv)}" title="średnie odchylenie przyjazdu">${dv!=null?fmtDev(dv):'–'}</span></div>`).join('')}
+    <div class="small faint" style="margin-top:6px">ostatnia kolumna: średnie odchylenie przyjazdu od rozkładu</div></div>`;
+}
+function kpisHtml(sub, all){
+  const durs=sub.map(durSec).filter(x=>x!=null && x<6*3600); const dd=sub.map(devD).filter(x=>x!=null), da=sub.map(devA).filter(x=>x!=null);
+  const ok=a=>a.length? Math.round(a.filter(x=>x>=-60&&x<=180).length/a.length*100)+'%' : '–';
+  const dates=sub.map(r=>r.date).filter(Boolean).sort();
+  return `<div class="kgrid">
+    <div class="card kpi"><b class="num">${sub.length}</b><span>przejazdów · ${(sub.length/Math.max(1,all.length)*100).toFixed(1)}% wszystkich</span></div>
+    <div class="card kpi"><b class="num">${durs.length?fmtDur(avgOf(durs)):'–'}</b><span>średni czas przejazdu</span></div>
+    <div class="card kpi"><b class="num dev ${devCls(avgOf(dd))}">${fmtDev(avgOf(dd))}</b><span>śr. odchylenie odjazdu · ${dd.length} pomiarów</span></div>
+    <div class="card kpi"><b class="num dev ${devCls(avgOf(da))}">${fmtDev(avgOf(da))}</b><span>śr. odchylenie przyjazdu · ${da.length} pomiarów</span></div>
+    <div class="card kpi"><b class="num">${ok(da)}</b><span>punktualnych przyjazdów (−1…+3 min)</span></div>
+    <div class="card kpi"><b class="num" style="font-size:16px">${dates.length? esc(dates[0])+'<br>'+esc(dates[dates.length-1]) : '–'}</b><span>pierwszy / ostatni przejazd</span></div>
+  </div>`;
+}
+function countBy(sub, f){ const m=new Map(); for(const r of sub){ const k=f(r); if(!k) continue; m.set(k,(m.get(k)||0)+1); } return [...m.entries()].sort((a,b)=>b[1]-a[1]); }
+function delayBy(sub, f){ const m=new Map(); for(const r of sub){ const k=f(r); const d=devA(r); if(!k) continue; const o=m.get(k)||{n:0,d:[]}; o.n++; if(d!=null) o.d.push(d); m.set(k,o); }
+  return [...m.entries()].map(([k,o])=>[k,o.n,avgOf(o.d)]).sort((a,b)=>b[1]-a[1]); }
+const withDev = (v,dv) => `${v}<span class="dev ${devCls(dv)}" style="margin-left:8px">${dv!=null?fmtDev(dv):''}</span>`;
+function hoursHtml(sub){ const h=Array(24).fill(0); for(const r of sub){ const s=parseTime(r.dep); if(s!=null) h[Math.floor(s/3600)%24]++; } const mx=Math.max(1,...h);
+  return `<div class="card"><div class="cols" style="height:90px">${h.map((v,i)=>`<div class="c" title="${i}:00 – ${v}"><i style="height:${(v/mx*100).toFixed(1)}%"></i></div>`).join('')}</div>
+    <div class="cols-x">${h.map((v,i)=>`<span>${i%3===0?i:''}</span>`).join('')}</div></div>`; }
+const DRILL={ stack:[], all:[] };
+function bindDrill(root, all){ DRILL.all=all; root.querySelectorAll('[data-drill]').forEach(x=>x.onclick=()=>{ DRILL.stack=[]; openDrill(x.dataset.drill); }); }
+function openDrill(key){
+  const [kind, ...rest]=key.split(':'); const val=rest.join(':'); const all=DRILL.all;
+  const lineBadge=k=>`<span class="badge sm ${badgeCls(k)}">${esc(k)}</span>`;
+  let sub, title, body='';
+  if(kind==='line'){
+    sub=all.filter(r=>String(r.line||'').trim()===val); title=`Linia ${lineBadge(val)}`;
+    body=`${kpisHtml(sub, all)}
+      <h2>Dzień tygodnia</h2>${wdHtml(sub)}
+      <h2>Pora odjazdu</h2>${hoursHtml(sub)}
+      <h2>Najczęstszy tabor</h2>${barsHtml(delayBy(sub, r=>String(r.vehicle||'').trim().toUpperCase()),10,null,null,false,k=>'veh:'+k,withDev)}
+      <h2>Brygady</h2>${barsHtml(countBy(sub, r=>String(r.brigade||'').trim()),10)}
+      <h2>Relacje</h2>${barsHtml(delayBy(sub, r=>r.from&&r.to? r.from+' → '+r.to : ''),8,null,null,true,null,withDev)}`;
+  } else if(kind==='wd'){
+    const i=+val; sub=all.filter(r=>wdOf(r)===i); title=WD[i][0].toUpperCase()+WD[i].slice(1);
+    body=`${kpisHtml(sub, all)}
+      <h2>Linie · liczba przejazdów i odchylenie przyjazdu</h2>${barsHtml(delayBy(sub, r=>String(r.line||'').trim()),15,lineBadge,k=>modeOf(k),false,k=>'line:'+k,withDev)}
+      <h2>Pora odjazdu</h2>${hoursHtml(sub)}`;
+  } else if(kind==='veh'){
+    sub=all.filter(r=>String(r.vehicle||'').trim().toUpperCase()===val); title=`Pojazd ${esc(val)}`;
+    body=`${kpisHtml(sub, all)}
+      <h2>Linie, na których go spotkałeś</h2>${barsHtml(delayBy(sub, r=>String(r.line||'').trim()),15,lineBadge,k=>modeOf(k),false,k=>'line:'+k,withDev)}
+      <h2>Brygady</h2>${barsHtml(countBy(sub, r=>(r.line&&r.brigade)? r.line+' / '+r.brigade : ''),10)}
+      <h2>Dzień tygodnia</h2>${wdHtml(sub)}`;
+  } else return;
+  const recent=[...sub].sort((a,b)=>(b.date+b.dep).localeCompare(a.date+a.dep)).slice(0,5);
+  openSheet(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h3 style="display:flex;align-items:center;gap:8px">${title}</h3>
+      <div class="inl">${DRILL.stack.length?'<button class="btn sm" id="dr-back">← wróć</button>':''}<button class="btn sm" id="dr-x">Zamknij</button></div></div>
+    ${body}
+    <h2>Ostatnie przejazdy</h2>${recent.map(rideCard).join('')}`);
+  const b=$('#sheet-body');
+  b.querySelectorAll('[data-drill]').forEach(x=>x.onclick=()=>{ DRILL.stack.push(key); openDrill(x.dataset.drill); });
+  const bk=$('#dr-back'); if(bk) bk.onclick=()=>openDrill(DRILL.stack.pop());
+  $('#dr-x').onclick=closeSheet;
+  bindRideCards(b);
 }
 
 function punctHtml(list){
@@ -1265,13 +1409,13 @@ function punctHtml(list){
       <div class="card kpi"><b class="num">${ok(dd)}</b><span>punktualnych odjazdów (−1…+3 min)</span></div>
       <div class="card kpi"><b class="num">${ok(da)}</b><span>punktualnych przyjazdów (−1…+3 min)</span></div>
     </div>
-    ${rows.length?`<div class="card bars" style="margin-top:10px"><div class="small faint" style="margin-bottom:4px">średnie odchylenie przyjazdu wg linii (min. 3 przejazdy)</div>${rows.map(([k,v,n])=>`<div class="brow"><span class="lbl"><span class="badge sm ${badgeCls(k)}">${esc(k)}</span></span><span class="trk"><i style="width:${(Math.abs(v)/mx*100).toFixed(1)}%;background:var(--${v>180?'err':v<-60?'warn':'ok'})"></i></span><span class="v num">${fmtDev(v)}</span></div>`).join('')}</div>`:''}`;
+    ${rows.length?`<div class="card bars" style="margin-top:10px"><div class="small faint" style="margin-bottom:4px">średnie odchylenie przyjazdu wg linii (min. 3 przejazdy)</div>${rows.map(([k,v,n])=>`<div class="brow drill" data-drill="line:${esc(k)}"><span class="lbl"><span class="badge sm ${badgeCls(k)}">${esc(k)}</span></span><span class="trk"><i style="width:${(Math.abs(v)/mx*100).toFixed(1)}%;background:var(--${v>180?'err':v<-60?'warn':'ok'})"></i></span><span class="v num">${fmtDev(v)}</span></div>`).join('')}</div>`:''}`;
 }
 
 /* ---------------- widok: ustawienia ---------------- */
 function renderSet(){
   const s=S.settings; const v=(id,x)=>$('#'+id).value=x??'';
-  v('s-backend',s.backend); v('s-key',s.key); v('s-buffer',s.buffer); v('s-vrad',s.vehRadius); v('s-depwin',s.depWindow||3); v('s-rtmode',s.rtMode); v('s-vfield',s.vehField);
+  v('s-backend',s.backend); v('s-key',s.key); v('s-buffer',s.buffer); v('s-vrad',s.vehRadius); v('s-depwin',s.depWindow||3); v('s-liveevery',s.liveEvery||5); v('s-rtmode',s.rtMode); v('s-vfield',s.vehField);
   v('s-brule',s.brigadeRule); v('s-bregex',s.brigadeRegex); v('s-data',s.dataUrl); v('s-theme',s.theme);
   v('s-post',s.postMode); v('s-fleet',s.fleetRules); v('s-postre',s.postRegex); $('#s-postmerge').checked=!!s.postMerge;
   $('#s-postre').style.display = s.postMode==='idre' ? '' : 'none';
@@ -1285,7 +1429,7 @@ function renderSet(){
 function bindSet(){
   const s=S.settings; const on=(id,fn)=>$('#'+id).addEventListener('change',()=>{ fn($('#'+id)); save(); renderSet(); renderChips(); });
   on('s-backend',e=>s.backend=e.value.trim()); on('s-key',e=>s.key=e.value.trim());
-  on('s-buffer',e=>s.buffer=Math.max(5,+e.value||20)); on('s-vrad',e=>s.vehRadius=Math.max(10,+e.value||60)); on('s-depwin',e=>s.depWindow=Math.min(30,Math.max(1,+e.value||3)));
+  on('s-buffer',e=>s.buffer=Math.max(5,+e.value||20)); on('s-vrad',e=>s.vehRadius=Math.max(10,+e.value||60)); on('s-depwin',e=>s.depWindow=Math.min(30,Math.max(1,+e.value||3))); on('s-liveevery',e=>s.liveEvery=Math.min(120,Math.max(3,+e.value||5)));
   on('s-rtmode',e=>{ s.rtMode=e.value; G.directOk=null; }); on('s-vfield',e=>s.vehField=e.value);
   on('s-brule',e=>s.brigadeRule=e.value); on('s-bregex',e=>s.brigadeRegex=e.value.trim());
   on('s-btram',e=>s.brigadeTramsOnly=e.checked);
@@ -1376,7 +1520,7 @@ async function diag(){
     let all=[]; for(const f of S.settings.feeds){ const b=bufs['VehiclePositions_'+f]; if(!b){ lines.push(`${f}: brak danych`); continue; } const v=decodeVP(b,f); lines.push(`${f}: ${v.length} pojazdów, ${(b.byteLength/1024).toFixed(0)} kB`); all.push(...v); }
     if(pos) all.forEach(v=>v.d=dist(pos,v)); all.sort((a,b)=>(a.d||0)-(b.d||0));
     for(const v of all.slice(0,8)){ const s=sugFromTrip(v);
-      lines.push(`\n— ${v.d!=null?Math.round(v.d)+' m':''} [${v.feed}]  linia ${s.line||'?'} → ${s.headsign}\n  vehicle.id=${v.veh.id} label=${v.veh.label} license_plate=${v.veh.plate}\n  trip_id=${v.tripId} route_id=${v.routeId}\n  blok=${s.block||'?'} (typ dnia ${tripInfo(v.feed,v.tripId)?.svc||((v.tripId||'').match(/(service_[A-Za-z0-9]+)/)||[])[1]||'?'})  → brygada=${s.brigade||'?'}  nr tab.=${s.vehicle}\n  stop_id=${v.stopId} status=${v.status}`); }
+      lines.push(`\n— ${v.d!=null?Math.round(v.d)+' m':''} [${v.feed}]  linia ${s.line||'?'} → ${s.headsign}\n  vehicle.id=${v.veh.id} label=${v.veh.label} license_plate=${v.veh.plate}\n  trip_id=${v.tripId} route_id=${v.routeId}\n  kurs w rozkładzie: ${tripInfo(v.feed,v.tripId)?'tak':'NIE'} · blok=${s.block||'?'} (typ dnia ${tripInfo(v.feed,v.tripId)?.svc||((v.tripId||'').match(/(service_[A-Za-z0-9]+)/)||[])[1]||'?'})  → brygada=${s.brigade||'?'}  nr tab.=${s.vehicle}\n  stop_id=${v.stopId} status=${v.status}`); }
   }catch(e){ lines.push('BŁĄD: '+e.message); }
   el.innerHTML=`<div class="diag">${esc(lines.join('\n'))}</div>`;
 }
@@ -1561,7 +1705,25 @@ function midPoint(line){
   return line[line.length-1];
 }
 function rideDates(){ return [...new Set(visibleRides().map(r=>r.date).filter(Boolean))].sort(); }
+async function ensureMap(){
+  const L=await loadLeaflet(); if(!G.ok) await loadStatic();
+  if(!MAPSTATE.map){
+    MAPSTATE.map=L.map('map',{zoomControl:true, attributionControl:true}).setView([50.0614,19.9366],12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAPSTATE.map);
+    MAPSTATE.layer=L.layerGroup().addTo(MAPSTATE.map);
+    LIVE.layer=L.layerGroup().addTo(MAPSTATE.map);
+    MAPSTATE.map.on('zoomend moveend', ()=>{ requestAnimationFrame(declutter); if(MAPSTATE.mode==='live') drawLive(); });
+  }
+  setTimeout(()=>MAPSTATE.map.invalidateSize(),50);
+  return L;
+}
 async function renderMap(){
+  document.querySelectorAll('#m-mode button').forEach(b=>{ b.classList.toggle('on', b.dataset.m===(MAPSTATE.mode||'rides'));
+    b.onclick=()=>{ MAPSTATE.mode=b.dataset.m; if(MAPSTATE.mode!=='live') LIVE.pick=null; renderMap(); }; });
+  const live=MAPSTATE.mode==='live';
+  $('#m-live-bar').style.display=live?'':'none'; $('#m-rides-bar').style.display=live?'none':'';
+  $('#m-lbl').style.display=live?'none':''; if(live){ $('#m-all').style.display='none'; return renderLive(); }
+  stopLive(); if(LIVE.layer) LIVE.layer.clearLayers();
   const dates=rideDates(); const dEl=$('#m-date');
   if(!MAPSTATE.date || !dates.length) MAPSTATE.date = dates[dates.length-1] || fmtDate(new Date());
   dEl.value=MAPSTATE.date; $('#map-sub').textContent=dayLabel(MAPSTATE.date);
@@ -1576,15 +1738,7 @@ async function renderMap(){
   const rides=visibleRides().filter(r=>r.date===MAPSTATE.date).sort((a,b)=>(a.dep||'').localeCompare(b.dep||'') || (a.row||0)-(b.row||0));
   const list=$('#map-list');
   list.innerHTML = rides.length ? '<div class="status"><i class="spin"></i> wyznaczam trasy…</div>' : '<div class="empty">Brak przejazdów tego dnia</div>';
-  let L; try{ L=await loadLeaflet(); }catch(e){ list.innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
-  if(!G.ok) await loadStatic();
-  if(!MAPSTATE.map){
-    MAPSTATE.map=L.map('map',{zoomControl:true, attributionControl:true}).setView([50.0614,19.9366],12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAPSTATE.map);
-    MAPSTATE.layer=L.layerGroup().addTo(MAPSTATE.map);
-    MAPSTATE.map.on('zoomend moveend', ()=>requestAnimationFrame(declutter));
-  }
-  setTimeout(()=>MAPSTATE.map.invalidateSize(),50);
+  let L; try{ L=await ensureMap(); }catch(e){ list.innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
   const map=MAPSTATE.map; MAPSTATE.layer.clearLayers();
   const geos=await Promise.all(rides.map(r=>rideGeometry(r).catch(()=>null)));
   if(curView!=='map') return;
@@ -1617,9 +1771,95 @@ async function renderMap(){
   list.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{ MAPSTATE.focus = MAPSTATE.focus===x.dataset.k ? null : x.dataset.k; renderMap(); window.scrollTo({top:0, behavior:'smooth'}); });
 }
 
+/* ---------------- mapa na żywo (GTFS-RT) ---------------- */
+const LIVE={ layer:null, markers:new Map(), vehicles:[], timer:null, pick:null, me:null, at:0, centered:false };
+function stopLive(){ clearInterval(LIVE.timer); LIVE.timer=null; }
+/** Co ile sekund odświeżać mapę: z ustawień (domyślnie 5 s); przez Apps Script nie częściej niż co 15 s (limity Google). */
+function liveEvery(){ const v=Math.max(3, +S.settings.liveEvery||5); return G.rt.src==='Apps Script' ? Math.max(15,v) : v; }
+async function renderLive(){
+  const list=$('#map-list'); list.innerHTML='';
+  $('#map-sub').textContent='pojazdy ZTP na żywo';
+  $('#pick-banner').style.display = LIVE.pick? '' : 'none';
+  $('#pick-cancel').onclick=()=>{ const p=LIVE.pick; LIVE.pick=null; MAPSTATE.mode='rides'; show('ride'); if(p) startRide(p.draft); };
+  const q=$('#live-q'); q.oninput=()=>drawLive();
+  $('#live-me').onclick=async()=>{ try{ const p=await locate(5000,30); setMe(p); MAPSTATE.map.setView([p.lat,p.lon],16); }catch(e){ toast(e.message); } };
+  let L; try{ L=await ensureMap(); }catch(e){ $('#live-status').textContent=e.message; return; }
+  MAPSTATE.layer.clearLayers();
+  const center = LIVE.pick?.pos;
+  if(center){ setMe(center); MAPSTATE.map.setView([center.lat,center.lon],16); LIVE.centered=true; }
+  else if(!LIVE.centered){ LIVE.centered=true; locate(5000,40).then(p=>{ setMe(p); MAPSTATE.map.setView([p.lat,p.lon],15); }).catch(()=>{}); }
+  await refreshLive();
+  stopLive(); LIVE.timer=setInterval(()=>{ if(curView==='map' && MAPSTATE.mode==='live' && document.visibilityState==='visible') refreshLive(); }, liveEvery()*1000);
+}
+function setMe(p){ if(!window.L || !MAPSTATE.map) return;
+  if(!LIVE.me) LIVE.me=L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(MAPSTATE.map);
+  else LIVE.me.setLatLng([p.lat,p.lon]); }
+async function refreshLive(){
+  const st=$('#live-status');
+  try{
+    const feeds=S.settings.feeds;
+    if(LIVE.busy) return; LIVE.busy=true;
+    const bufs=await getFeeds(feeds.map(f=>'VehiclePositions_'+f), Math.max(2000, liveEvery()*1000-1000)); await ensureTrips();
+    let tus={}; try{ tus=await getFeeds(feeds.map(f=>'TripUpdates_'+f), 30000); }catch(e){}
+    const delay=new Map(); const nowE=Date.now()/1000;
+    for(const f of feeds){ const b=tus['TripUpdates_'+f]; if(!b) continue;
+      for(const tu of decodeTU(b,f)){ const nx=tu.stus.find(x=>((x.dep||x.arr)?.time||0)>=nowE-30) || tu.stus[tu.stus.length-1];
+        const d=nx? (nx.dep||nx.arr)?.delay : null; delay.set(f+':'+tu.tripId, d ?? tu.delay); } }
+    const vs=[];
+    for(const f of feeds){ const b=bufs['VehiclePositions_'+f]; if(!b) continue;
+      for(const v of decodeVP(b,f)){ const sg=sugFromTrip(v); vs.push({v, sg, key:f+':'+(v.veh.id||v.tripId), delay:delay.get(f+':'+v.tripId)}); } }
+    LIVE.vehicles=vs; LIVE.at=Date.now(); LIVE.feedTs=Math.max(0,...vs.map(o=>o.v.ts||0));
+    drawLive();
+  }catch(e){ st.textContent='⚠ '+e.message; }
+  finally{ LIVE.busy=false; }
+}
+function drawLive(){
+  if(!MAPSTATE.map || !LIVE.layer) return;
+  const q=$('#live-q').value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean);
+  const b=MAPSTATE.map.getBounds().pad(0.25); const seen=new Set(); let n=0;
+  for(const o of LIVE.vehicles){
+    const {v, sg}=o; if(q.length && !q.includes(sg.line)) continue;
+    if(!b.contains([v.lat,v.lon])) continue;
+    n++; seen.add(o.key);
+    const cls=badgeCls(sg.line, sg.mode)+(o.delay>180?' late':'');
+    const html=`<span class="vm ${cls}">${esc(sg.line||'?')}</span>`;
+    let m=LIVE.markers.get(o.key);
+    if(!m){ m=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'vm-wrap', html, iconSize:[0,0]})}).addTo(LIVE.layer); LIVE.markers.set(o.key,m); m._html=html; }
+    else { m.setLatLng([v.lat,v.lon]); if(m._html!==html){ m.setIcon(L.divIcon({className:'vm-wrap', html, iconSize:[0,0]})); m._html=html; } }
+    m.off('click'); m.on('click',()=>livePopup(o, m));
+  }
+  for(const [k,m] of LIVE.markers) if(!seen.has(k)){ LIVE.layer.removeLayer(m); LIVE.markers.delete(k); }
+  const age=LIVE.at? Math.round((Date.now()-LIVE.at)/1000) : null;
+  const fAge=LIVE.feedTs? Math.max(0,Math.round(Date.now()/1000-LIVE.feedTs)) : null;
+  $('#live-status').textContent = `${n} pojazdów w widoku · ${LIVE.vehicles.length} łącznie` + (G.rt.src? ` · ${G.rt.src}` : '')
+    + ` · co ${liveEvery()} s` + (fAge!=null? ` · najnowsza pozycja sprzed ${fAge} s` : '');
+}
+function livePopup(o, m){
+  const {v, sg}=o; const age=v.ts? Math.round(Date.now()/1000-v.ts) : null; const col=rideColor({line:sg.line, mode:sg.mode});
+  const stop=v.stopId? stopById(v.feed+':'+v.stopId) : null;
+  const html=`<div class="lpop"><b class="l" style="background:${col}">${esc(sg.line||'?')}</b> ${sg.headsign?'→ '+esc(sg.headsign):''}<br>
+    ${esc(sg.vehicle||v.veh.label||v.veh.id||'')}${sg.brigade?' · bryg. '+esc(sg.brigade):''}${o.delay!=null?` · <b class="dev ${devCls(o.delay)}">${fmtDev(o.delay)}</b>`:''}<br>
+    <span style="color:var(--ink3)">${stop?(v.status===1?'na przystanku ':'→ ')+esc(stopLabel(stop))+' · ':''}${age!=null?'pozycja sprzed '+age+' s':''}</span>
+    <button class="btn pri" id="live-pick">${LIVE.pick?'Jadę tym pojazdem':'Przygotuj przejazd tym pojazdem'}</button></div>`;
+  m.bindPopup(html,{maxWidth:260}).openPopup();
+  setTimeout(()=>{ const bt=document.getElementById('live-pick'); if(bt) bt.onclick=()=>pickVehicle(o); },0);
+}
+function pickVehicle(o){
+  const {v, sg}=o; const p=LIVE.pick; const d=p? {...p.draft} : { id:uid(), from:'', line:'', brigade:'', vehicle:'', to:'', arr:'', notes:'', mode:'' };
+  Object.assign(d,{ line:sg.line, mode:sg.mode, headsign:sg.headsign, vehicle:sg.vehicle, vehicleRaw:sg.vehicleRaw, vehicleId:sg.vehicleId, tripId:sg.tripId, feed:sg.feed,
+    routeKey: sg.feed&&sg.routeId? sg.feed+':'+sg.routeId : (tripInfo(sg.feed,sg.tripId)?.routeKey||''),
+    brigade:(S.settings.brigadeTramsOnly && sg.mode!=='T') ? '' : (sg.brigade||'') });
+  // słupek: z listy odjazdów (ten sam kurs) albo przystanek, na którym stoi pojazd
+  const hit=p?.sugs?.find(x=>x.tripId && x.tripId===sg.tripId && x.stopKey);
+  const sk=hit?.stopKey || (v.status===1 && v.stopId ? v.feed+':'+v.stopId : '');
+  if(sk){ const s0=stopById(sk); if(s0) d.from=stopLabel(s0); }
+  LIVE.pick=null; MAPSTATE.mode='rides'; if(MAPSTATE.map) MAPSTATE.map.closePopup();
+  show('ride'); startRide(d);
+}
+
 /* ---------------- nawigacja ---------------- */
 let curView='ride';
-function show(v){ curView=v; document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+function show(v){ if(v!=='map') stopLive(); curView=v; document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   window.scrollTo(0,0); renderCur(); }
 function renderCur(){ if(curView==='ride') renderRide(); else if(curView==='hist') renderHist(); else if(curView==='map') renderMap(); else if(curView==='stats') renderStats(); else renderSet(); }
 function renderAll(){ renderCur(); renderChips(); }

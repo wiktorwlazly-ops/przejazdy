@@ -100,6 +100,23 @@ oraz to, co trafi do arkusza. Jeśli ZTP koduje słupek inaczej, wybierz w ustaw
 wyrażenie regularne na `stop_id` albo zapis bez słupka. Statystyki przystanków mogą łączyć słupki jednego przystanku
 z dawnymi wpisami bez numeru (przełącznik w ustawieniach).
 
+## Odjazdy, filtry i mapa na żywo (wersja z grudnia 2026)
+
+* **Lista odjazdów** przy „Rozpocznij przejazd” bierze wszystkie kursy z rozkładu (`data/sched`) zatrzymujące się na
+  słupkach zespołu przystankowego w wybranym oknie (domyślne z ustawień albo 15 min) – bez limitu pozycji.
+  Dane na żywo przesuwają godziny o prognozę opóźnienia i dopisują numer boczny, brygadę i odległość pojazdu.
+* **Filtry** nad listą: słupek i linia. Licznik „X z Y odjazdów” pokazuje, ile pozycji jest ukrytych.
+* **„Wybierz pojazd z mapy”** otwiera mapę na żywo przy Twoim przystanku; dotknięcie pojazdu → „Jadę tym pojazdem”
+  uzupełnia linię, pojazd, brygadę i słupek.
+* **Mapa → Na żywo**: wszystkie pojazdy ZTP (odświeżanie domyślnie co 5 s – Ustawienia; przez Apps Script nie częściej niż co 15 s), filtr linii, czerwona obwódka = opóźnienie > 3 min,
+  przycisk 📍 centruje na Twojej pozycji. Z dymka pojazdu można od razu przygotować przejazd.
+* **Brygady autobusów i Mobilisu** pochodzą wprost z rozkładu (blok `138-04` → brygada 4; kurs innej brygady,
+  np. `139-04` na linii 138 → „139/4”). Tramwaje – jak dotąd, z kolejności bloku w linii.
+* **Numery boczne** z 4 cyframi (np. `3138`) są dopasowywane po trzech ostatnich cyfrach do Twojej historii (BA138).
+* **Statystyki**: dotknięcie linii, dnia tygodnia lub pojazdu otwiera szczegóły – liczba przejazdów, czas,
+  odchylenia od rozkładu, punktualność, dni tygodnia z opóźnieniem, pora dnia, najczęstszy tabor, brygady, relacje,
+  ostatnie przejazdy; z linii można przejść do pojazdu i z powrotem.
+
 ## Uwagi
 
 * W kolumnie **K** (`ID_APLIKACJI`) aplikacja zapisuje identyfikator przejazdu, potrzebny do późniejszej edycji.
