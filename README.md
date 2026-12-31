@@ -118,6 +118,10 @@ z dawnymi wpisami bez numeru (przełącznik w ustawieniach).
   do wyboru szary OSM (kafelki rastrowe w odcieniach szarości) lub standardowy OSM.
 * **Szukaj linii** – pole obok przystanku początkowego w „Przygotuj przejazd”: wpisz np. „50” albo „140, 152”,
   lista odjazdów zawęzi się od razu (dla wyszukiwanej linii aplikacja pokazuje odjazdy do 60 min).
+* **Ręcznie wpisany przystanek** – po wpisaniu (lub wybraniu z podpowiedzi) nazwy w polu „Przystanek początkowy”
+  i zatwierdzeniu (Enter / wyjście z pola) aplikacja pobiera odjazdy ze wszystkich słupków tego przystanku, niezależnie
+  od GPS. Wpisanie nazwy ze słupkiem (np. „Rondo Mogilskie 02”) od razu ustawia filtr słupka. „Odśwież” odświeża
+  odjazdy z wpisanego przystanku.
 * **Filtr linii obejmuje wszystkie linie zatrzymujące się na przystanku** (wg rozkładu na dziś), nie tylko te z listy
   najbliższych odjazdów. Linie bez odjazdu w najbliższych minutach są wyszarzone; po wybraniu takiej linii lista pokazuje
   jej odjazdy do 60 min. Po wybraniu słupka filtr linii zawęża się do linii z tego słupka.

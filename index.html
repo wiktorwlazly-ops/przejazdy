@@ -558,6 +558,18 @@ function groupStops(list){
   return [...m.values()].sort((a,b)=>a.d-b.d);
 }
 const stopById = id => G.stops.find(s=>s.id===id);
+/** Słupki dla wpisanej nazwy: „Rondo Mogilskie” → wszystkie słupki zespołu; „Rondo Mogilskie 02” → też cały zespół, z filtrem na słupek 02.
+ *  Przy powtarzających się nazwach (różne miejscowości) bierze zespół najbliższy pozycji (albo pierwszy). */
+function stopIdsForName(txt, pos){
+  const norm=x=>String(x||'').toLocaleLowerCase('pl').replace(/\s+/g,' ').trim(); const t=norm(txt);
+  let post='', cand=G.stops.filter(x=>norm(x.name)===t);
+  if(!cand.length){ const ex=G.stops.find(x=>norm(stopLabel(x))===t); if(ex){ post=postOf(ex); cand=G.stops.filter(x=>x.name===ex.name); } }
+  if(!cand.length){ const names=[...new Set(G.stops.filter(x=>norm(x.name).startsWith(t)).map(x=>x.name))]; if(names.length===1) cand=G.stops.filter(x=>x.name===names[0]); }
+  if(!cand.length) return null;
+  const ref = pos? cand.reduce((a,b)=>dist(pos,a)<=dist(pos,b)?a:b) : cand[0];
+  const ids=cand.filter(x=>dist(ref,x)<=700).map(x=>x.id);
+  return { ids, name:ref.name, post };
+}
 
 /* ---------------- rozkład kursu: odchylenia od rozkładu ---------------- */
 const SCHED={}, SCHEDP={};
@@ -1329,16 +1341,30 @@ async function startRide(existing){
       if(near.length){ ctx.draft.from = ctx.draft.from || near[0].name; ctx.gpsMsg=`±${pos.acc} m · ${near.length} ${near.length===1?'przystanek':'przystanki'} w buforze ${S.settings.buffer} m`; }
       else { near=groupStops(nearStops(pos, 300)).slice(0,4).map(g=>({...g,out:true})); ctx.gpsMsg=`±${pos.acc} m · brak przystanku w buforze ${S.settings.buffer} m${near.length?' – najbliższe:':''}`;
         if(prevEndRecent && !ctx.draft.from) ctx.draft.from=prev.to; }
-      ctx.stops=near; draw();
+      ctx.stops=near; if(ctx.manualIds){ ctx.busy=false; draw(); return; } draw();
       const inBuf = near.filter(g=>!g.out); const useStops = inBuf.length? inBuf : near.slice(0,1);
-      await suggestLines(pos, useStops, (list, rtOk)=>{ keepInputs(ctx); ctx.sugs=list;
-        ctx.rtMsg = list.length ? (rtOk? 'najbliższe odjazdy ze wszystkich słupków – dotknij, aby wybrać' : 'GTFS-RT niedostępny – podpowiedzi z rozkładu') : (rtOk? `brak odjazdów w ciągu ${ctx.horizon?15:(S.settings.depWindow||3)} min – odśwież albo pokaż dalsze` : 'GTFS-RT niedostępny – wpisz ręcznie');
-        if(ctx.selObj){ const same=list.find(x=>x.tripId && x.tripId===ctx.selObj.tripId); ctx.selObj=same||null; }
-        else if(ctx.draft.tripId){ const same=list.find(x=>x.tripId===ctx.draft.tripId); if(same){ ctx.selObj=same; if(same.stopKey){ const s0=stopById(same.stopKey); if(s0) ctx.draft.from=stopLabel(s0); } } }
-        draw(); }, 60);
+      if(ctx.manualIds) return;   // użytkownik w międzyczasie wpisał inny przystanek
+      await suggestLines(pos, useStops, ctx.onSugs, 60);
     }catch(e){ keepInputs(ctx); ctx.gpsMsg='⚠️ '+esc(e.message)+' – wpisz przystanek ręcznie'; ctx.rtMsg = ctx.rtMsg||'wpisz linię ręcznie';
       if(prevEndRecent && !ctx.draft.from) ctx.draft.from=prev.to; }
     ctx.busy=false; draw();
+  };
+  ctx.onSugs=(list, rtOk, tok)=>{ if(tok===undefined ? !!ctx.manualIds : tok!==ctx.searchTok) return; keepInputs(ctx); ctx.sugs=list;
+        ctx.rtMsg = list.length ? (rtOk? 'najbliższe odjazdy ze wszystkich słupków – dotknij, aby wybrać' : 'GTFS-RT niedostępny – podpowiedzi z rozkładu') : (rtOk? `brak odjazdów w ciągu ${ctx.horizon?15:(S.settings.depWindow||3)} min – odśwież albo pokaż dalsze` : 'GTFS-RT niedostępny – wpisz ręcznie');
+        if(ctx.selObj){ const same=list.find(x=>x.tripId && x.tripId===ctx.selObj.tripId); ctx.selObj=same||null; }
+        else if(ctx.draft.tripId){ const same=list.find(x=>x.tripId===ctx.draft.tripId); if(same){ ctx.selObj=same; if(same.stopKey){ const s0=stopById(same.stopKey); if(s0) ctx.draft.from=stopLabel(s0); } } }
+        draw(); };
+  // odjazdy z ręcznie wpisanego przystanku (wszystkie słupki o tej nazwie)
+  ctx.searchStop=async(txt)=>{
+    txt=String(txt||'').trim(); if(!txt) return;
+    if(!G.ok) await loadStatic();
+    const ids=stopIdsForName(txt, ctx.pos); if(!ids){ ctx.rtMsg=`nie znam przystanku „${esc(txt)}” – wybierz z listy podpowiedzi`; ctx.manualIds=null; draw(); return; }
+    const tok=ctx.searchTok=(ctx.searchTok||0)+1;
+    ctx.manualIds=ids.ids; ctx.fPost=ids.post||''; ctx.fLine=''; ctx.selObj=null; ctx.sel=null; ctx.sugs=[];
+    ctx.busy=true; ctx.gpsMsg=`odjazdy z przystanku ${esc(ids.name)} (${ids.ids.length} ${ids.ids.length===1?'słupek':'słupki'})`; ctx.rtMsg=''; keepInputs(ctx); draw();
+    const c=stopById(ids.ids[0]);
+    try{ await suggestLines({lat:c.lat, lon:c.lon}, [], (l,rt)=>ctx.onSugs(l,rt,tok), 60, ids.ids); }catch(e){ console.warn(e); }
+    if(tok===ctx.searchTok){ ctx.busy=false; draw(); }
   };
   ctx.search();
 }
@@ -1355,6 +1381,11 @@ function bindStart(ctx){
   const b=$('#sheet-body');
   b.querySelectorAll('[data-stop]').forEach(x=>x.onclick=()=>{ readDraft(ctx); ctx.draft.from=x.dataset.stop; ctx.redraw(); });
   bindSugList(ctx);
+  const ff=$('#f-from');
+  ff.onchange=()=>{ const v=ff.value.trim(); if(!v || v===ctx.lastFrom) return; ctx.lastFrom=v; ctx.draft.from=v;
+    // ten sam zespół, który już jest na liście – tylko ustaw filtr słupka
+    ctx.searchStop(v); };
+  ff.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); ff.blur(); } };
   const lq=$('#f-lineq'); let lqT;
   lq.oninput=()=>{ ctx.fLineQ=lq.value.trim(); clearTimeout(lqT); lqT=setTimeout(()=>renderSugList(ctx),150); };
   bindStartRest(ctx);
@@ -1373,7 +1404,7 @@ function bindSugList(ctx){
 function bindStartRest(ctx){
   const b=$('#sheet-body');
   $('#b-x').onclick=()=>{ if(S.prepared && S.prepared.id===ctx.draft.id){ S.prepared=null; save(); renderRide(); } closeSheet(); };
-  $('#b-refresh').onclick=()=>{ if(!ctx.busy) ctx.search(); };
+  $('#b-refresh').onclick=()=>{ if(ctx.busy) return; if(ctx.manualIds){ readDraft(ctx); ctx.lastFrom=''; ctx.searchStop(ctx.draft.from); } else ctx.search(); };
   $('#b-horizon').onclick=()=>{ readDraft(ctx); ctx.horizon=!ctx.horizon; ctx.redraw(); };   // dane są już pobrane na 60 min
   $('#b-pickmap').onclick=()=>{ readDraft(ctx); const d={...ctx.draft}; const pos=ctx.pos; const sugs=ctx.sugs; closeSheet();
     LIVE.pick={ draft:d, pos, sugs }; MAPSTATE.mode='live'; show('map'); };
