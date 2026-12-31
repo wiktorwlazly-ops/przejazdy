@@ -218,6 +218,38 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .brow.drill:active{background:var(--bg2)}
 .bars .brow:has(.dev){grid-template-columns:minmax(64px,auto) 1fr 92px}
 .bars .brow.drill.wdrow{grid-template-columns:minmax(40px,auto) 1fr 36px 56px}
+#stats-tabs{margin-top:4px}
+.ft{padding:12px 14px;margin-top:10px}
+.ft .fh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer}
+.ft .fh b{font-size:15px;font-weight:750}
+.ft .fh .num{font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.ft .pbar{height:6px;border-radius:4px;background:var(--bg2);margin-top:8px;overflow:hidden}
+.ft .pbar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.ft .pbar i.T{background:var(--tram)} .ft .pbar i.A{background:var(--bus)}
+.ft .fmeta{font-size:12px;color:var(--ink3);font-weight:600;margin-top:5px}
+.vgrid{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.vgrid span{font:600 11.5px/1 ui-monospace,Menlo,monospace;padding:5px 5px;border-radius:6px;background:var(--bg2);color:var(--ink3);opacity:.55;min-width:28px;text-align:center}
+.vgrid span.on{opacity:1;color:#fff;background:var(--acc);cursor:pointer}
+.vgrid span.on.T{background:var(--tram)} .vgrid span.on.A,.vgrid span.on.M{background:var(--bus)}
+.vgrid span sup{font-size:9px;margin-left:2px;opacity:.85}
+.fgh{display:flex;justify-content:space-between;align-items:baseline}
+.pnav{display:flex;align-items:center;gap:8px;margin-top:12px}
+.pnav .btn{min-width:44px}
+.pnav b{flex:1;text-align:center;font-size:17px;font-weight:750}
+.hero{padding:18px 16px;margin-top:12px;background:linear-gradient(135deg,var(--tram),var(--bus));color:#fff;border:0}
+.hero .big{font-size:40px;font-weight:850;letter-spacing:-.03em;line-height:1}
+.hero .lbl{font-size:13px;font-weight:650;opacity:.9;margin-top:4px}
+.hero .row{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+.hero .row div b{display:block;font-size:20px;font-weight:800}
+.hero .row div span{font-size:11.5px;font-weight:650;opacity:.85}
+.cmp{font-size:11.5px;font-weight:700;margin-left:4px}
+.cmp.up{color:var(--ok)} .cmp.dn{color:var(--err)}
+.hero .cmp{color:#fff;opacity:.9}
+.fav{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;padding:12px 14px}
+.fav .k{font-size:12px;color:var(--ink3);font-weight:650}
+.fav .v{font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fav .n{font-size:12.5px;color:var(--ink2);font-weight:650;white-space:nowrap}
+.fav .drill{cursor:pointer}
 .bars.wide .brow{grid-template-columns:minmax(0,1.6fr) 1fr 36px}
 .bars.wide .brow .lbl{max-width:none;font-size:13px}
 .brow .trk{height:10px;background:var(--bg2);border-radius:6px;overflow:hidden}
@@ -290,6 +322,7 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 <main id="v-stats" class="view">
   <div class="wrap">
     <div class="top"><div><small id="stats-sub"></small><h1>Statystyki</h1></div></div>
+    <div class="seg" id="stats-tabs"><button data-t="stats">Liczby</button><button data-t="sum">Podsumowanie</button><button data-t="fleet">Tabor</button></div>
     <div class="seg" id="stats-seg"></div>
     <div id="stats-body"></div>
   </div>
@@ -331,8 +364,8 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
         <input class="f" id="s-postre" style="margin-top:8px" placeholder="np. (\d{2})$ — grupa 1 = słupek" autocapitalize="off"></div>
       <div class="sw"><span>W statystykach łącz słupki jednego przystanku</span><input type="checkbox" id="s-postmerge"></div>
       <div class="field"><label>Prefiksy numerów bocznych (opcjonalnie)</label>
-        <textarea class="f" id="s-fleet" placeholder="np.&#10;HY 840-874&#10;BA 114-163" autocapitalize="characters" style="height:90px"></textarea>
-        <div class="hint">GTFS-RT ZTP podaje sam numer (np. 864). Litery (HY864) dobieram z Twojej historii przejazdów – ten sam numer, a gdy go nie było, sąsiednie numery tego samego typu. Litery muszą pasować do kanału: T → H/R, A → B/D/P/K, M (Mobilis) → M. Tu możesz dopisać zakresy, które mają pierwszeństwo przed zgadywaniem: „PREFIKS od-do”, np. HY 840-874.</div></div>
+        <textarea class="f" id="s-fleet" placeholder="np.&#10;HY 840-874&#10;BU 1001-1037 Solaris Urbino 12 mild hybrid&#10;M 1-60 AMZ CS12LF" autocapitalize="off" style="height:110px"></textarea>
+        <div class="hint">GTFS-RT ZTP podaje sam numer (np. 864). Litery (HY864) dobieram z Twojej historii przejazdów – ten sam numer, a gdy go nie było, sąsiednie numery tego samego typu. Litery muszą pasować do kanału: T → H/R, A → B/D/P/K, M (Mobilis) → M. Tu możesz dopisać zakresy, które mają pierwszeństwo przed zgadywaniem: „PREFIKS od-do”, np. HY 840-874. Po zakresie możesz podać typ pojazdu (do katalogu taboru), np. „BU 1001-1037 Solaris Urbino 12 mild hybrid”. Wbudowana tabela typów pochodzi z zestawień PSMKMS (stan 2025–2026) – nowsze dostawy dopisz tutaj albo z poziomu Statystyki → Tabor.</div></div>
       <div class="field"><label>Katalog danych statycznego GTFS</label><input class="f" id="s-data" autocapitalize="off"></div>
       <div class="hint" id="s-static-info"></div>
       <div class="inl" style="margin-top:12px"><button class="btn sm" id="b-diag">Diagnostyka GTFS-RT w pobliżu</button></div>
@@ -691,9 +724,246 @@ function lineOf(feed, routeId, info){
    Kanał ZTP wyznacza dopuszczalną pierwszą literę: T (tramwaje MPK) → H/R, A (autobusy MPK) → B/D/P/K, M (Mobilis) → M. */
 const FEED_LETTERS = { T:'HR', A:'BDPK', M:'M' };
 const groupOfPrefix = p => { const c=String(p||'')[0]; for(const g in FEED_LETTERS) if(FEED_LETTERS[g].includes(c)) return g; return ''; };
+/* Typy taboru wg zakresów numerów. Aktualna tabela: zestawienia zajezdni PSMKMS (psmkms.krakow.pl → Krakowski tabor,
+   stan 2025–2026: tramwaje 26.12.2026, Płaszów i Wola Duchacka 6.11.2026, Bieńczyce 18.07.2026, Mobilis 30.08.2025, KrakTransRem 6.01.2023).
+   Tabela zapasowa (pojazdy wycofane / dawne numery): projekt TTSS, github.com/jacekkow/mpk-ttss-mapping, stan 08.2024.
+   Format: od-do PREFIKS Typ; gwiazdka na końcu = zakres przybliżony (nie liczy się do „X z N”). */
+const FLEET_TYPES_SRC = {
+T:`213-213 RZ Konstal 105Na
+235-235 RZ Konstal 105Na
+236-236 RZ Konstal 105Na
+231-231 RZ Konstal 105Na
+233-233 RZ Konstal 105Na
+239-239 RZ Konstal 105Na
+234-234 RZ Konstal 105Na
+228-228 RZ Konstal 105Na
+229-229 RZ Konstal 105Na
+237-237 RZ Konstal 105Na
+238-238 RZ Konstal 105Na
+230-230 RZ Konstal 105Na
+242-242 RZ Konstal 105Na
+243-243 RZ Konstal 105Na
+244-244 RZ Konstal 105Na
+245-245 RZ Konstal 105Na
+246-246 RZ Konstal 105Na
+247-247 RZ Konstal 105Na
+255-255 RZ Konstal 105Na
+256-256 RZ Konstal 105Na
+257-257 RZ Konstal 105Na
+264-264 RZ Konstal 105Na
+265-265 RZ Konstal 105Na
+273-273 RZ Konstal 105Na
+260-260 RZ Konstal 105Na
+278-278 RZ Konstal 105Na
+279-279 RZ Konstal 105Na
+280-280 RZ Konstal 105Na
+301-309 RF Düwag GT8N
+314-334 RF Düwag GT8N
+310-313 RF Düwag GT8C
+601-650 RP Bombardier NGT6
+801-824 RY Bombardier NGT8
+899-899 RY 126N
+825-839 RY Stadler Tango „Lajkonik”
+875-889 RY Stadler Lajkonik II
+901-914 RG Pesa 2014N Krakowiak
+101-101 HW E1
+118-118 HW E1
+121-121 HW E1
+124-124 HW E1
+129-129 HW E1
+142-142 HW E1
+151-151 HW E1
+155-155 HW E1
+126-164 HW E1 + c3 *
+457-457 HK N8S-NF
+459-459 HK N8S-NF
+460-460 HK N8S-NF
+461-461 HK N8S-NF
+451-451 HK N8C-NF
+452-452 HK N8C-NF
+453-453 HK N8C-NF
+455-455 HK N8C-NF
+456-456 HK N8C-NF
+462-462 HK N8C-NF
+401-440 HL Siemens EU8N
+840-874 HY Stadler Tango „Lajkonik”
+701-745 HY Stadler Lajkonik II
+999-999 HG Protram 405N-Kr
+915-936 HG Pesa 2014N Krakowiak`,
+A:`114-121 BA Autosan M09LE
+132-141 BA Autosan M09LE
+258-299 BO Mercedes O530 C2
+142-145 BA Solaris Urbino 8,9LE
+317-331 BU Solaris Urbino 12 IV
+336-336 BU Solaris Urbino 12 IV
+339-339 BU Solaris Urbino 12 IV
+340-340 BU Solaris Urbino 12 IV
+350-374 BU Solaris Urbino 12 IV
+800-819 BU Solaris Urbino 12 IV
+992-997 BU Solaris Urbino 12 IV
+746-755 BR Solaris Urbino 18 III
+501-510 BR Solaris Urbino 18 IV
+557-579 BR Solaris Urbino 18 IV
+410-416 BH Solaris Urbino 18 hybrid
+418-421 BH Solaris Urbino 18 hybrid
+422-433 BH Volvo 7900A Hybrid
+955-956 PU Solaris Urbino 12 III
+960-976 PU Solaris Urbino 12 III
+335-335 PU Solaris Urbino 12 IV
+337-338 PU Solaris Urbino 12 IV
+375-386 PU Solaris Urbino 12 IV
+820-834 PU Solaris Urbino 12 IV
+978-991 PU Solaris Urbino 12 IV
+206-210 PO Mercedes O530 C2
+219-257 PO Mercedes O530 C2
+480-489 PW NesoBus 12 (wodorowy)
+756-768 PR Solaris Urbino 18 III
+777-777 PR Solaris Urbino 18 III
+769-776 PR Solaris Urbino 18 MetroStyle
+542-556 PR Solaris Urbino 18 IV
+778-797 PR Solaris Urbino 18 IV
+103-106 PA Automet Cityliner Smile
+146-149 PA Automet Cityliner Smile
+102-102 PA Mercedes City 75
+198-199 PA Mercedes City 75
+100-101 PA Karsan Jest
+122-131 DA Autosan M09LE
+150-157 DA Autosan M09LE
+158-170 DA Solaris Urbino 10,5 IV
+200-201 DO Mercedes Conecto
+400-408 DH Solaris Urbino 12,9 hybrid
+301-316 DU Solaris Urbino 12 IV
+332-334 DU Solaris Urbino 12 IV
+700-700 DC Mercedes Conecto G
+732-734 DC Mercedes Conecto G
+725-728 DC Mercedes O530G
+730-731 DC Mercedes O530G
+511-541 DR Solaris Urbino 18 IV
+580-595 DR Solaris Urbino 18 IV
+742-745 DR Solaris Urbino 18 III
+601-601 DE Solaris Urbino 12 electric
+606-606 DE Solaris Urbino 12 electric
+602-605 DE Solaris Urbino 8,9LE electric
+607-636 DE Solaris Urbino 12 electric
+637-662 DE Irizar ie bus 12
+1-96 DN Solaris Urbino 18 electric
+490-499 KM MAN Lion's Intercity
+341-349 KU Solaris Urbino 12 IV
+596-598 KR Solaris Urbino 18 IV`,
+M:`401-406 MB Iveco Urby LE
+451-455 MB Iveco Urby LE electric
+601-643 MS Scania Castrosua New City 12 CNG
+651-656 MS Scania Castrosua New City 10 CNG
+801-891 MM MAN Lion's City 18 CNG` };
+const FLEET_LEGACY_SRC = {
+T:`101-107 HW E1 (+C3)
+108-113 RW E1 (+C3)
+114-126 HW E1 (+C3)
+127-127 RW E1 (+C3)
+128-130 HW E1 (+C3)
+131-132 RW E1 (+C3)
+133-133 HW E1 (+C3)
+134-134 RW E1 (+C3)
+135-136 HW E1 (+C3)
+137-139 RW E1 (+C3)
+140-147 HW E1 (+C3)
+148-150 RW E1 (+C3)
+151-152 HW E1 (+C3)
+153-153 RW E1 (+C3)
+154-154 HW E1 (+C3)
+155-155 RW E1 (+C3)
+156-158 HW E1 (+C3)
+159-159 RW E1 (+C3)
+160-174 HW E1 (+C3)
+201-206 RZ Konstal 105Na
+207-208 HZ Konstal 105Na
+209-245 RZ Konstal 105Na
+246-299 HZ Konstal 105Na
+301-309 RF Düwag GT8N
+310-313 RF Düwag GT8C
+314-329 RF Düwag GT8N
+401-440 HL Siemens EU8N
+451-456 HK N8C-NF
+457-461 HK N8S-NF
+462-462 HK N8C-NF
+601-614 RP Bombardier NGT6
+615-626 RP Bombardier NGT6
+627-650 RP Bombardier NGT6
+701-745 HY Stadler Lajkonik II
+801-824 RY Bombardier NGT8
+825-839 RY Stadler Tango „Lajkonik”
+840-874 HY Stadler Tango „Lajkonik”
+875-889 RY Stadler Lajkonik II
+899-899 RY 126N
+901-914 RG Pesa 2014N Krakowiak
+915-936 HG Pesa 2014N Krakowiak
+999-999 HG Protram 405N-Kr`,
+A:`1-4 DN Solaris Urbino 18 electric
+5-6 DN Solaris Urbino 18 electric
+7-81 DN Solaris Urbino 18 electric
+100-101 PA Karsan Jest
+102-102 PA Mercedes Sprinter City 75
+103-105 PA Mercedes 516
+106-112 DA Autosan M09LE
+113-121 BA Autosan M09LE
+122-132 DA Autosan M09LE
+133-141 BA Autosan M09LE
+200-200 DO Mercedes Conecto
+201-201 DO Mercedes Conecto
+206-210 PO Mercedes O530 C2 Hybrid
+211-218 DO Mercedes O530
+219-243 PO Mercedes O530 C2 Hybrid
+244-269 DO Mercedes O530 C2
+270-299 BO Mercedes O530 C2
+301-335 DU Solaris Urbino 12 IV
+336-336 BU Solaris Urbino 12 IV
+337-338 PU Solaris Urbino 12 IV
+339-340 BU Solaris Urbino 12 IV
+341-349 KU Solaris Urbino 12 IV
+400-403 BH Solaris Urbino 12,9 hybrid
+404-408 DH Solaris Urbino 12,9 hybrid
+409-409 BH Volvo 7900 Hybrid
+410-421 BH Solaris Urbino 18 hybrid
+422-433 BH Volvo 7900A Hybrid
+490-499 KM MAN Lion's Intercity
+501-510 BR Solaris Urbino 18 IV
+511-560 DR Solaris Urbino 18 IV
+561-579 BR Solaris Urbino 18 IV
+580-595 DR Solaris Urbino 18 IV
+596-598 KR Solaris Urbino 18 IV
+601-601 DE Solaris Urbino 12 electric
+602-605 DE Solaris Urbino 8,9LE electric
+606-606 DE Solaris Urbino 12 electric
+607-636 DE Solaris Urbino 12 electric
+637-640 DE Irizar ie bus 12
+700-700 DC Mercedes Conecto G
+701-731 DC Mercedes O530G
+732-734 DC Mercedes Conecto G
+737-741 BR Solaris Urbino 18 III
+742-745 DR Solaris Urbino 18 III
+746-768 PR Solaris Urbino 18 III
+769-776 PR Solaris Urbino 18 MetroStyle
+777-777 PR Solaris Urbino 18 III
+778-797 PR Solaris Urbino 18 IV
+851-926 BU Solaris Urbino 12 III
+927-976 PU Solaris Urbino 12 III
+977-977 BU Solaris Urbino 12 III
+978-991 PU Solaris Urbino 12 IV
+992-997 BU Solaris Urbino 12 IV` };
+const FLEET_TYPES = (()=>{ const out=[]; for(const [SRC,legacy] of [[FLEET_TYPES_SRC,false],[FLEET_LEGACY_SRC,true]]) for(const g in SRC) for(const l of SRC[g].split('\n')){
+  const m=l.match(/^(\d+)-(\d+)\s+([A-Z]+)\s+(.+?)(\s+\*)?$/); if(m) out.push({g, a:+m[1], b:+m[2], p:m[3], t:m[4].trim(), src:'tab', legacy, loose:legacy||!!m[5]}); } return out; })();
+const GROUP_NAME = { T:'Tramwaje MPK', A:'Autobusy MPK', M:'Mobilis' };
+/** Rozbija numer boczny na kanał i numer: „HY864” → {g:'T', p:'HY', n:864}. */
+function vehParts(v){ const m=String(v||'').trim().toUpperCase().match(/^([A-Z]{1,3})\s*-?\s*(\d{1,4})$/); if(!m) return null;
+  const g=groupOfPrefix(m[1]); return g? {g, p:m[1], n:+m[2], full:m[1]+m[2]} : null; }
+/** Typ pojazdu: najpierw reguły z Ustawień (z nazwą typu), potem tabela wbudowana (wg kanału i zakresu numerów). */
+function vehType(v, pp){ const x=pp||vehParts(v); if(!x) return null;
+  const F=fleet(); const u=F.rules.find(r=>r.t && r.g===x.g && x.n>=r.a && x.n<=r.b && (r.p===x.p || r.a===r.b || r.p.length===1 || r.p[1]===x.p[1]));
+  if(u) return {t:u.t, src:'user', rule:u};
+  const b=FLEET_TYPES.find(r=>r.g===x.g && x.n>=r.a && x.n<=r.b); return b? {t:b.t, src:'tab', rule:b} : null; }
 let FLEET=null, FLEET_N=-1;
 function fleet(){
-  if(FLEET && FLEET_N===S.rides.length) return FLEET;
+  if(FLEET && FLEET_N===S.rides.length+':'+(S.settings.fleetRules||'')) return FLEET;
   const exact={}, list={T:[],A:[],M:[]};
   for(const r of [...S.rides].sort((a,b)=>(a.date||'').localeCompare(b.date||''))){   // nowsze nadpisują starsze
     const m=String(r.vehicle||'').trim().toUpperCase().match(/^([A-Z]{1,3})\s*-?\s*(\d{2,4})$/); if(!m) continue;
@@ -703,8 +973,9 @@ function fleet(){
   for(const k in exact){ const [g,n]=k.split(':'); list[g].push([+n, exact[k].p]); }
   for(const g in list) list[g].sort((a,b)=>a[0]-b[0]);
   const rules=[]; for(const line of String(S.settings.fleetRules||'').split(/\n/)){
-    const m=line.trim().toUpperCase().match(/^([A-Z]{1,3})\s+(\d+)\s*-\s*(\d+)$/); if(m) rules.push({p:m[1], a:+m[2], b:+m[3], g:groupOfPrefix(m[1])}); }
-  FLEET={exact, list, rules}; FLEET_N=S.rides.length; return FLEET;
+    const m=line.trim().match(/^([A-Za-z]{1,3})\s+(\d+)\s*(?:-\s*(\d+))?(?:\s+(.+))?$/); if(!m) continue;
+    const p=m[1].toUpperCase(); rules.push({p, a:+m[2], b:+(m[3]||m[2]), g:groupOfPrefix(p), t:(m[4]||'').trim()}); }
+  FLEET={exact, list, rules}; FLEET_N=S.rides.length+':'+(S.settings.fleetRules||''); return FLEET;
 }
 function resolveVehicle(raw, mode, feed){
   const v0=String(raw||'').trim(); if(!/^\d{1,5}$/.test(v0)) return v0.toUpperCase();
@@ -726,7 +997,11 @@ function resolveVehicleN(v, mode, feed){
     for(const x of L){ if(x[0]<n) lo=x; else if(x[0]>n){ hi=x; break; } }
     if(lo && hi && lo[1]===hi[1] && hi[0]-lo[0]<=60) hits.push(lo[1]);
     else { const near=[lo,hi].filter(x=>x && Math.abs(x[0]-n)<=5); if(near.length===1) hits.push(near[0][1]); } }
-  return hits.length===1 ? hits[0]+v : v;
+  if(hits.length===1) return hits[0]+v;
+  // 4) tabela typów taboru (prefiks z zakresu numerów)
+  const tb=FLEET_TYPES.filter(r=>groups.includes(r.g) && n>=r.a && n<=r.b);
+  const cur=tb.filter(r=>!r.legacy); const pick=cur.length? cur : tb;
+  return new Set(pick.map(r=>r.p)).size===1 ? pick[0].p+v : v;
 }
 function vehName(v){ const f=S.settings.vehField; if(f==='label') return v.label; if(f==='id') return v.id; if(f==='license_plate') return v.plate;
   return v.label || v.plate || v.id || ''; }
@@ -1302,6 +1577,11 @@ $('#btn-add').onclick=()=>{ const t=new Date(); openEdit({ date:fmtDate(t), dep:
 
 /* ---------------- widok: statystyki ---------------- */
 function renderStats(){
+  const tab=S.statsTab||'stats';
+  $('#stats-tabs').querySelectorAll('button').forEach(b=>{ b.classList.toggle('on', b.dataset.t===tab); b.onclick=()=>{ S.statsTab=b.dataset.t; renderStats(); }; });
+  $('#stats-seg').style.display = tab==='stats' ? '' : 'none';
+  if(tab==='fleet') return renderFleet();
+  if(tab==='sum') return renderSummary();
   const all=visibleRides(); const years=[...new Set(all.map(r=>r.date.slice(0,4)))].sort().reverse();
   const ranges=[['all','Wszystko'],['30','30 dni'],['365','12 mies.'],...years.map(y=>['y'+y,y])];
   if(!ranges.some(r=>r[0]===S.statsRange)) S.statsRange='all';
@@ -1415,10 +1695,19 @@ function openDrill(key){
       <h2>Linie · liczba przejazdów i odchylenie przyjazdu</h2>${barsHtml(delayBy(sub, r=>String(r.line||'').trim()),15,lineBadge,k=>modeOf(k),false,k=>'line:'+k,withDev)}
       <h2>Pora odjazdu</h2>${hoursHtml(sub)}`;
   } else if(kind==='veh'){
-    sub=all.filter(r=>String(r.vehicle||'').trim().toUpperCase()===val); title=`Pojazd ${esc(val)}`;
+    sub=all.filter(r=>String(r.vehicle||'').trim().toUpperCase()===val); const vt=vehType(val);
+    title=`Pojazd ${esc(val)}${vt?` <span class="small faint" style="font-weight:600">· ${esc(vt.t)}</span>`:''}`;
     body=`${kpisHtml(sub, all)}
       <h2>Linie, na których go spotkałeś</h2>${barsHtml(delayBy(sub, r=>String(r.line||'').trim()),15,lineBadge,k=>modeOf(k),false,k=>'line:'+k,withDev)}
       <h2>Brygady</h2>${barsHtml(countBy(sub, r=>(r.line&&r.brigade)? r.line+' / '+r.brigade : ''),10)}
+      <h2>Dzień tygodnia</h2>${wdHtml(sub)}`;
+  } else if(kind==='type'){
+    const [g, t]=[val.slice(0,1), val.slice(2)];
+    sub=all.filter(r=>{ const x=vehParts(r.vehicle); if(!x||x.g!==g) return false; const vt=vehType(null,x); return (vt?vt.t:'')===t; });
+    title=esc(t||'Typ nieznany')+` <span class="small faint" style="font-weight:600">· ${GROUP_NAME[g]}</span>`;
+    body=`${kpisHtml(sub, all)}
+      <h2>Najczęstsze pojazdy</h2>${barsHtml(delayBy(sub, r=>vehParts(r.vehicle).full),12,null,null,false,k=>'veh:'+k,withDev)}
+      <h2>Linie</h2>${barsHtml(delayBy(sub, r=>String(r.line||'').trim()),12,lineBadge,k=>modeOf(k),false,k=>'line:'+k,withDev)}
       <h2>Dzień tygodnia</h2>${wdHtml(sub)}`;
   } else return;
   const recent=[...sub].sort((a,b)=>(b.date+b.dep).localeCompare(a.date+a.dep)).slice(0,5);
@@ -1432,6 +1721,190 @@ function openDrill(key){
   const bk=$('#dr-back'); if(bk) bk.onclick=()=>openDrill(DRILL.stack.pop());
   $('#dr-x').onclick=closeSheet;
   bindRideCards(b);
+}
+
+/* ---- katalog taboru ---- */
+const FLEET_OPEN=new Set();
+function fleetCatalog(list){
+  // spotkane pojazdy: klucz g:n → {full, n, rides, last}
+  const seen=new Map();
+  for(const r of list){ const x=vehParts(r.vehicle); if(!x) continue; const k=x.g+':'+x.n; const o=seen.get(k)||{x, n:0, last:''}; o.n++; if((r.date||'')>o.last){ o.last=r.date; o.x=x; } seen.set(k,o); }
+  // typy: z tabeli + reguł użytkownika (z nazwą) – zakresy numerów
+  const types=new Map(); const key=(g,t)=>g+'|'+t;
+  const addRange=(g,t,a,b)=>{ const k=key(g,t); const o=types.get(k)||{g,t,nums:new Set(),seen:[],rides:0,user:false}; for(let i=a;i<=b && i-a<400;i++) o.nums.add(i); types.set(k,o); return o; };
+  for(const r of FLEET_TYPES) if(!r.loose) addRange(r.g,r.t,r.a,r.b);
+  for(const r of fleet().rules) if(r.t && r.g){ // reguła użytkownika zastępuje numery w innych typach
+    for(const o of types.values()) if(o.g===r.g && o.t!==r.t) for(let i=r.a;i<=r.b;i++) o.nums.delete(i);
+    addRange(r.g,r.t,r.a,r.b).user=true; }
+  const unknown={T:[],A:[],M:[]};
+  for(const o of seen.values()){ const vt=vehType(null,o.x); if(!vt){ unknown[o.x.g].push(o); continue; }
+    const k=key(o.x.g,vt.t); let T=types.get(k); if(!T){ T={g:o.x.g,t:vt.t,nums:new Set(),seen:[],rides:0,user:false}; types.set(k,T); }
+    T.seen.push(o); T.rides+=o.n; }
+  for(const T of types.values()){ T.seenIn=T.seen.filter(o=>T.nums.has(o.x.n)); T.extra=T.seen.filter(o=>!T.nums.has(o.x.n)); }
+  return {seen, types:[...types.values()].filter(t=>t.nums.size||t.seen.length), unknown};
+}
+function renderFleet(){
+  const all=visibleRides(); const C=fleetCatalog(all); const body=$('#stats-body');
+  $('#stats-sub').textContent=`${C.seen.size} różnych pojazdów`;
+  const tile=(T)=>{ const id=T.g+'|'+T.t, open=FLEET_OPEN.has(id); const seenN=new Map(T.seen.map(o=>[o.x.n,o]));
+    const pct=T.nums.size? T.seenIn.length/T.nums.size*100 : 0;
+    const chip=o=>`<span class="on ${T.g}" data-v="${esc(o.x.full)}" title="${esc(o.x.full)}: ${o.n} przejazdów">${o.x.n}${o.n>1?`<sup>${o.n}</sup>`:''}</span>`;
+    const grid=open? `<div class="vgrid">${[...T.nums].sort((a,b)=>a-b).map(n=>{ const o=seenN.get(n); return o? chip(o) : `<span>${n}</span>`; }).join('')}</div>
+      ${T.extra.length?`<div class="fmeta" style="margin-top:8px">spoza aktualnego stanu (wycofane lub przenumerowane):</div><div class="vgrid" style="margin-top:4px">${T.extra.sort((a,b)=>a.x.n-b.x.n).map(chip).join('')}</div>`:''}
+      <div class="inl" style="margin-top:10px"><button class="btn sm" data-type="${esc(T.g+':'+T.t)}">Szczegóły typu</button></div>` : '';
+    return `<div class="card ft" data-id="${esc(id)}"><div class="fh"><b>${esc(T.t)}</b><span class="num">${T.nums.size? `${T.seenIn.length} / ${T.nums.size}` : `${T.seen.length}`}</span></div>
+      ${T.nums.size?`<div class="pbar"><i class="${T.g}" style="width:${pct.toFixed(1)}%"></i></div>`:''}
+      <div class="fmeta">${T.seen.length? `${T.nums.size?Math.round(pct)+'% · ':'typ już wycofany · '}${T.rides} przejazdów${T.extra.length&&T.nums.size?` · +${T.extra.length} wycofanych`:''}`:'jeszcze nie spotkany'}${T.user?' · Twój typ':''}</div>${grid}</div>`; };
+  let html='';
+  for(const g of ['T','A','M']){
+    const ts=C.types.filter(t=>t.g===g).sort((a,b)=>(b.seen.length>0)-(a.seen.length>0) || b.rides-a.rides || b.nums.size-a.nums.size);
+    const un=C.unknown[g].sort((a,b)=>a.x.n-b.x.n);
+    if(!ts.some(t=>t.seen.length) && !un.length) continue;
+    const tot=ts.reduce((a,t)=>a+t.nums.size,0), sn=ts.reduce((a,t)=>a+t.seenIn.length,0), sx=ts.reduce((a,t)=>a+t.extra.length,0);
+    html+=`<h2 class="fgh"><span>${GROUP_NAME[g]}</span><span class="small faint" style="text-transform:none;letter-spacing:0">${sn+sx+un.length} pojazdów${tot?` · ${sn} z ${tot} w obecnym stanie taboru`:''}</span></h2>`;
+    html+=ts.filter(t=>t.seen.length).map(tile).join('');
+    if(un.length) html+=`<div class="card ft"><div class="fh"><b>Typ nieznany</b><span class="num">${un.length}</span></div>
+      <div class="fmeta">Numery spoza tabeli (np. nowe dostawy 2025–2026). Dotknij numeru, aby przypisać typ.</div>
+      <div class="vgrid">${un.map(o=>`<span class="on ${g}" data-assign="${esc(o.x.full)}" title="${o.n} przejazdów">${esc(o.x.full)}${o.n>1?`<sup>${o.n}</sup>`:''}</span>`).join('')}</div></div>`;
+    const rest=ts.filter(t=>!t.seen.length);
+    if(rest.length) html+=`<details class="card ft"><summary class="small" style="cursor:pointer;font-weight:650">Jeszcze nie spotkane typy (${rest.length})</summary>${rest.map(tile).join('')}</details>`;
+  }
+  if(!html) html='<div class="empty">Brak przejazdów z numerem taborowym</div>';
+  html+=`<div class="small faint" style="margin:14px 2px 20px">Tabela typów: zestawienia zajezdni PSMKMS (psmkms.krakow.pl, stan 2025–2026); pojazdy wycofane rozpoznaję z dawnej tabeli TTSS (2024) – liczą się do kolekcji, ale nie do „z … w tabeli”. Własne typy i zakresy dopiszesz w Ustawieniach (Prefiksy numerów bocznych) lub dotykając numeru o nieznanym typie.</div>`;
+  body.innerHTML=html;
+  body.querySelectorAll('.ft .fh').forEach(h=>h.onclick=()=>{ const id=h.parentElement.dataset.id; if(!id) return; FLEET_OPEN.has(id)?FLEET_OPEN.delete(id):FLEET_OPEN.add(id); renderFleet(); });
+  body.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{ DRILL.all=all; DRILL.stack=[]; openDrill('veh:'+x.dataset.v); });
+  body.querySelectorAll('[data-type]').forEach(x=>x.onclick=()=>{ DRILL.all=all; DRILL.stack=[]; openDrill('type:'+x.dataset.type); });
+  body.querySelectorAll('[data-assign]').forEach(x=>x.onclick=()=>assignType(x.dataset.assign));
+}
+function assignType(v){
+  const x=vehParts(v); if(!x) return; const names=[...new Set([...FLEET_TYPES.filter(r=>r.g===x.g).map(r=>r.t), ...fleet().rules.filter(r=>r.t&&r.g===x.g).map(r=>r.t)])].sort();
+  openSheet(`<h3>Typ pojazdu ${esc(x.full)}</h3>
+    <div class="field"><label>Typ</label><input class="f" id="at-t" list="at-list" placeholder="np. Solaris Urbino 12 mild hybrid"><datalist id="at-list">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div class="row2"><div class="field"><label>Od numeru</label><input class="f num" id="at-a" inputmode="numeric" value="${x.n}"></div>
+      <div class="field"><label>Do numeru</label><input class="f num" id="at-b" inputmode="numeric" value="${x.n}"></div></div>
+    <div class="hint">Podaj zakres, jeśli znasz całą serię – wtedy katalog pokaże też pojazdy, których jeszcze nie spotkałeś. Zapisuje się jako linia „${esc(x.p)} od-do Typ” w Ustawieniach.</div>
+    <div class="inl" style="margin-top:14px"><button class="btn pri" id="at-ok">Zapisz</button><button class="btn" id="at-x">Anuluj</button></div>`);
+  $('#at-x').onclick=closeSheet;
+  $('#at-ok').onclick=()=>{ const t=$('#at-t').value.trim(); let a=+$('#at-a').value||x.n, b=+$('#at-b').value||a; if(b<a) [a,b]=[b,a];
+    if(!t) return toast('Wpisz typ pojazdu'); if(b-a>400) return toast('Zakres jest za duży (maks. 400 numerów)');
+    S.settings.fleetRules=(String(S.settings.fleetRules||'').trim()+`\n${x.p} ${a}-${b} ${t}`).trim(); FLEET=null; save(); closeSheet(); renderFleet(); toast('Zapisano typ '+t); };
+}
+
+/* ---- podsumowanie roku / miesiąca ---- */
+const PL_MON_N = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+function periodOf(kind, key, delta){ if(kind==='y') return String(+key+delta); let [y,m]=key.split('-').map(Number); m+=delta; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;} return `${y}-${pad(m)}`; }
+function periodLabel(kind,key){ return kind==='y'? key : `${PL_MON_N[+key.slice(5)-1]} ${key.slice(0,4)}`; }
+function renderSummary(){
+  const all=visibleRides().filter(r=>r.date); const body=$('#stats-body');
+  if(!all.length){ body.innerHTML='<div class="empty">Brak przejazdów</div>'; return; }
+  const lastD=all.map(r=>r.date).sort().pop();
+  const kind=S.sumKind||'y'; let key=S.sumKey && (kind==='y'? /^\d{4}$/.test(S.sumKey) : /^\d{4}-\d{2}$/.test(S.sumKey)) ? S.sumKey : (kind==='y'? lastD.slice(0,4) : lastD.slice(0,7));
+  S.sumKey=key;
+  const inP=(r,k)=>r.date.startsWith(k);
+  const list=all.filter(r=>inP(r,key)), prevKey=periodOf(kind,key,-1), prev=all.filter(r=>inP(r,prevKey));
+  const before=all.filter(r=>r.date<key);  // wszystko przed okresem
+  const firstD=all.map(r=>r.date).sort()[0];
+  const canPrev = periodOf(kind,key,-1) >= (kind==='y'? firstD.slice(0,4) : firstD.slice(0,7));
+  const canNext = periodOf(kind,key,1) <= (kind==='y'? lastD.slice(0,4) : lastD.slice(0,7));
+  $('#stats-sub').textContent='Podsumowanie';
+  let html=`<div class="seg"><button data-pk="y" class="${kind==='y'?'on':''}">Rok</button><button data-pk="m" class="${kind==='m'?'on':''}">Miesiąc</button></div>
+    <div class="pnav"><button class="btn" id="sp-prev" ${canPrev?'':'disabled'}>‹</button><b>${esc(periodLabel(kind,key))}</b><button class="btn" id="sp-next" ${canNext?'':'disabled'}>›</button></div>`;
+  if(!list.length){ body.innerHTML=html+'<div class="empty">Brak przejazdów w tym okresie</div>'; bindSum(); return; }
+  const dsum=a=>a.map(durSec).filter(x=>x!=null&&x<6*3600).reduce((x,y)=>x+y,0);
+  const tot=dsum(list), ptot=dsum(prev);
+  const cmp=(a,b,f)=>{ if(!b) return ''; const d=Math.round((a-b)/b*100); if(!d) return `<span class="cmp">= ${f}</span>`; return `<span class="cmp ${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${Math.abs(d)}%</span>`; };
+  const prevLbl = kind==='y'? 'r/r' : 'm/m';
+  const uniq=(a,f)=>new Set(a.map(f).filter(Boolean));
+  const lines=uniq(list,r=>String(r.line||'').trim()), vehs=uniq(list,r=>String(r.vehicle||'').trim().toUpperCase());
+  const oldL=uniq(before,r=>String(r.line||'').trim()), oldV=uniq(before,r=>String(r.vehicle||'').trim().toUpperCase());
+  const newL=[...lines].filter(x=>!oldL.has(x)), newV=[...vehs].filter(x=>!oldV.has(x));
+  const days=uniq(list,r=>r.date);
+  const types=countBy(list, r=>{ const x=vehParts(r.vehicle); const t=x&&vehType(null,x); return t? t.t : ''; });
+  const tram=list.filter(r=>(r.mode||modeOf(r.line))==='T').length;
+  // rekordy
+  const withDur=list.filter(r=>{ const d=durSec(r); return d!=null && d<6*3600; });
+  const longest=[...withDur].sort((a,b)=>durSec(b)-durSec(a))[0];
+  const late=[...list].filter(r=>devA(r)!=null).sort((a,b)=>devA(b)-devA(a))[0];
+  const depS=r=>{ const t=parseTime(r.dep); return t==null? null : (t<3*3600? t+86400 : t); };   // po północy = późny wieczór
+  const withDep=list.filter(r=>depS(r)!=null);
+  const earliest=[...withDep].sort((a,b)=>depS(a)-depS(b))[0], latest=[...withDep].sort((a,b)=>depS(b)-depS(a))[0];
+  const perDay=countBy(list, r=>r.date); const busiest=perDay[0];
+  // najdłuższa seria dni z rzędu
+  const ds=[...days].sort(); let best=[0,null,null], cur=0, st=null, prevD=null;
+  for(const d of ds){ const t=new Date(d+'T12:00:00'); if(prevD && Math.round((t-prevD)/864e5)===1) cur++; else { cur=1; st=d; } if(cur>best[0]) best=[cur,st,d]; prevD=t; }
+  const da=list.map(devA).filter(x=>x!=null); const okP=da.length? Math.round(da.filter(x=>x>=-60&&x<=180).length/da.length*100) : null;
+  const pda=prev.map(devA).filter(x=>x!=null); const pokP=pda.length? Math.round(pda.filter(x=>x>=-60&&x<=180).length/pda.length*100) : null;
+  html+=`<div class="card hero">
+      <div class="big num">${list.length}</div><div class="lbl">przejazdów${prev.length?` · ${prevLbl} ${cmp(list.length,prev.length,'')}`:''}</div>
+      <div class="row">
+        <div><b class="num">${fmtDur(tot,true)}</b><span>w drodze${ptot?' '+cmp(tot,ptot,''):''}</span></div>
+        <div><b class="num">${days.size}</b><span>dni z przejazdem</span></div>
+        <div><b class="num">${lines.size}</b><span>linii</span></div>
+        <div><b class="num">${vehs.size}</b><span>pojazdów</span></div>
+      </div></div>
+    <div class="kgrid">
+      <div class="card kpi"><b class="num">${newL.length}</b><span>nowych linii${newL.length?': '+newL.slice(0,8).map(esc).join(', ')+(newL.length>8?'…':''):''}</span></div>
+      <div class="card kpi"><b class="num">${newV.length}</b><span>pojazdów spotkanych pierwszy raz</span></div>
+      <div class="card kpi"><b class="num">${types.length}</b><span>typów taboru</span></div>
+      <div class="card kpi"><b class="num">${okP!=null?okP+'%':'–'}</b><span>punktualnych przyjazdów${okP!=null&&pokP!=null?` (wcześniej ${pokP}%)`:''}</span></div>
+    </div>
+    <div class="card kpi" style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:650">
+      <span style="color:var(--tram)">Tramwaj ${tram} · ${Math.round(tram/list.length*100)}%</span><span style="color:var(--bus)">Autobus ${list.length-tram} · ${Math.round((list.length-tram)/list.length*100)}%</span></div>
+      <div class="split"><i style="width:${tram/list.length*100}%;background:var(--tram)"></i><i style="width:${(list.length-tram)/list.length*100}%;background:var(--bus)"></i></div></div>`;
+  // wykres: miesiące roku lub dni miesiąca
+  let cols;
+  if(kind==='y') cols=Array.from({length:12},(_,i)=>{ const k=`${key}-${pad(i+1)}`; return [PL_MON_S[i], list.filter(r=>inP(r,k)).length, k]; });
+  else { const [y,m]=key.split('-').map(Number); const nd=new Date(y,m,0).getDate(); cols=Array.from({length:nd},(_,i)=>{ const k=`${key}-${pad(i+1)}`; return [String(i+1), list.filter(r=>r.date===k).length, k]; }); }
+  const cmx=Math.max(1,...cols.map(c=>c[1]));
+  html+=`<h2>${kind==='y'?'Przejazdy w miesiącach':'Przejazdy w dniach miesiąca'}</h2>
+    <div class="card"><div class="cols">${cols.map(([l,v,k])=>`<div class="c${kind==='y'&&v?' drill':''}" ${kind==='y'&&v?`data-month="${k}"`:''} title="${l}: ${v}"><i style="height:${(v/cmx*100).toFixed(1)}%"></i></div>`).join('')}</div>
+      <div class="cols-x">${cols.map(([l],i)=>`<span>${kind==='y'||i%5===0||i===cols.length-1?l:''}</span>`).join('')}</div>
+      ${kind==='y'?'<div class="small faint" style="margin-top:6px">dotknij słupka, aby zobaczyć podsumowanie miesiąca</div>':''}</div>`;
+  // ulubione
+  const lineBadge=k=>`<span class="badge sm ${badgeCls(k)}">${esc(k)}</span>`;
+  const top=(f)=>countBy(list,f)[0];
+  const fl=top(r=>String(r.line||'').trim()), fv=top(r=>String(r.vehicle||'').trim().toUpperCase()), ft=types[0],
+        fs=top(r=>r.from? (S.settings.postMerge? baseStopName(r.from) : r.from) : ''), fr=top(r=>r.from&&r.to? r.from+' → '+r.to : ''),
+        fb=top(r=>r.line&&r.brigade? r.line+' / '+r.brigade : '');
+  const row=(k,v,n,drill)=>v? `<span class="k">${k}</span><span class="v${drill?' drill':''}" ${drill?`data-drill="${esc(drill)}"`:''}>${v}</span><span class="n">${n}×</span>` : '';
+  html+=`<h2>Ulubione</h2><div class="card fav">
+    ${fl?row('Linia', lineBadge(fl[0]), fl[1], 'line:'+fl[0]):''}
+    ${fv?row('Pojazd', esc(fv[0])+(vehType(fv[0])?` <span class="small faint">${esc(vehType(fv[0]).t)}</span>`:''), fv[1], 'veh:'+fv[0]):''}
+    ${ft?row('Typ taboru', esc(ft[0]), ft[1]):''}
+    ${fs?row('Przystanek startowy', esc(fs[0]), fs[1]):''}
+    ${fr?row('Relacja', esc(fr[0]), fr[1]):''}
+    ${fb?row('Brygada', esc(fb[0]), fb[1]):''}
+  </div>`;
+  html+=`<h2>Rekordy</h2><div class="card fav">
+    ${busiest?row('Najwięcej w jeden dzień', esc(busiest[0].split('-').reverse().join('.'))+' ('+WDS[wdOf({date:busiest[0]})]+')', busiest[1]):''}
+    ${best[0]>1?`<span class="k">Najdłuższa seria</span><span class="v">${best[0]} dni z rzędu</span><span class="n">${esc(best[1].slice(5).split('-').reverse().join('.'))}–${esc(best[2].slice(5).split('-').reverse().join('.'))}</span>`:''}
+    ${earliest?`<span class="k">Najwcześniejszy odjazd</span><span class="v">${esc(String(earliest.dep).slice(0,5))} · ${lineBadge(earliest.line)}</span><span class="n">${esc(earliest.date.slice(5).split('-').reverse().join('.'))}</span>`:''}
+    ${latest&&latest!==earliest?`<span class="k">Najpóźniejszy odjazd</span><span class="v">${esc(String(latest.dep).slice(0,5))} · ${lineBadge(latest.line)}</span><span class="n">${esc(latest.date.slice(5).split('-').reverse().join('.'))}</span>`:''}
+  </div>
+  ${longest?`<h2>Najdłuższy przejazd · ${fmtDur(durSec(longest))}</h2>${rideCard(longest)}`:''}
+  ${late&&devA(late)>60?`<h2>Największe opóźnienie · ${fmtDev(devA(late))}</h2>${rideCard(late)}`:''}
+  <h2>Linie</h2>${barsHtml(delayBy(list, r=>String(r.line||'').trim()),10,lineBadge,k=>modeOf(k),false,k=>'line:'+k,withDev)}
+  ${types.length?`<h2>Typy taboru</h2>${barsHtml(types,10,null,null,true)}`:''}
+  ${newV.length?`<h2>Pojazdy spotkane pierwszy raz (${newV.length})</h2><div class="card ft"><div class="vgrid" style="margin-top:0">${newV.sort().map(v=>{ const x=vehParts(v); return `<span class="on ${x?x.g:''}" data-v="${esc(v)}">${esc(v)}</span>`; }).join('')}</div></div>`:''}
+  <div class="inl" style="margin:16px 0 24px"><button class="btn" id="sp-share">Udostępnij podsumowanie</button></div>`;
+  body.innerHTML=html; bindSum();
+  bindRideCards(body); bindDrill(body, list);
+  body.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{ DRILL.all=list; DRILL.stack=[]; openDrill('veh:'+x.dataset.v); });
+  body.querySelectorAll('[data-month]').forEach(x=>x.onclick=()=>{ S.sumKind='m'; S.sumKey=x.dataset.month; renderSummary(); window.scrollTo(0,0); });
+  $('#sp-share').onclick=async()=>{
+    const txt=[`Przejazdy – ${periodLabel(kind,key)}`, `${list.length} przejazdów, ${fmtDur(tot,true)} w drodze, ${days.size} dni`,
+      `${lines.size} linii (nowe: ${newL.length}), ${vehs.size} pojazdów (pierwszy raz: ${newV.length})`,
+      fl?`Ulubiona linia: ${fl[0]} (${fl[1]}×)`:'', fv?`Najczęstszy pojazd: ${fv[0]} (${fv[1]}×)`:'', ft?`Najczęstszy typ: ${ft[0]} (${ft[1]}×)`:'',
+      okP!=null?`Punktualne przyjazdy: ${okP}%`:'', longest?`Najdłuższy przejazd: ${fmtDur(durSec(longest))} (linia ${longest.line})`:''].filter(Boolean).join('\n');
+    try{ if(navigator.share) await navigator.share({text:txt}); else { await navigator.clipboard.writeText(txt); toast('Skopiowano do schowka'); } }catch(e){} };
+}
+function bindSum(){
+  document.querySelectorAll('#stats-body .seg [data-pk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.pk; if(k===(S.sumKind||'y')) return;
+    const cur=S.sumKey||''; S.sumKind=k; S.sumKey = k==='y'? cur.slice(0,4) : (cur.length===4? (cur===String(new Date().getFullYear())? fmtDate(new Date()).slice(0,7) : cur+'-12') : cur); renderSummary(); });
+  const pv=$('#sp-prev'), nx=$('#sp-next');
+  if(pv) pv.onclick=()=>{ S.sumKey=periodOf(S.sumKind||'y',S.sumKey,-1); renderSummary(); };
+  if(nx) nx.onclick=()=>{ S.sumKey=periodOf(S.sumKind||'y',S.sumKey,1); renderSummary(); };
 }
 
 function punctHtml(list){

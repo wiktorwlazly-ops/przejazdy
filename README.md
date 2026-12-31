@@ -148,3 +148,17 @@ apps-script/appsscript.json
 tools/build_static.py   budowa data/*.json ze statycznego GTFS
 .github/workflows/gtfs.yml   nocna aktualizacja danych
 ```
+
+## Katalog taboru i podsumowania (grudzień 2026)
+
+* **Statystyki → Tabor** – kolekcja pojazdów pogrupowana według typów (tramwaje MPK, autobusy MPK, Mobilis):
+  ile pojazdów danego typu już spotkałeś (np. Lajkonik 3/50), siatka numerów (spotkane podświetlone, z liczbą przejazdów),
+  szczegóły typu i pojazdu po dotknięciu. Typ ustalany jest z numeru taborowego według wbudowanej tabeli zakresów MPK
+  (zestawienia zajezdni PSMKMS – psmkms.krakow.pl, stan 2025–2026; pojazdy już wycofane rozpoznawane z dawnej tabeli TTSS z 2024 r.).
+* **Nowe dostawy i Mobilis** – numery spoza tabeli trafiają do „Typ nieznany”; dotknij numeru, wpisz typ i (opcjonalnie) cały
+  zakres numerów. Zapisuje się to w Ustawieniach → Prefiksy numerów bocznych jako „PREFIKS od-do Typ”, np.
+  `BU 1001-1037 Solaris Urbino 12 mild hybrid`. Własne wpisy mają pierwszeństwo przed tabelą.
+* **Statystyki → Podsumowanie** – rok lub miesiąc (strzałki ‹ ›, dotknięcie słupka miesiąca otwiera ten miesiąc):
+  liczba przejazdów i czas w drodze z porównaniem do poprzedniego okresu, nowe linie, pojazdy spotkane pierwszy raz,
+  punktualność, ulubiona linia/pojazd/typ/przystanek/relacja/brygada, rekordy (najwięcej w dzień, najdłuższa seria dni,
+  najwcześniejszy i najpóźniejszy odjazd, najdłuższy przejazd, największe opóźnienie) oraz przycisk „Udostępnij”.
