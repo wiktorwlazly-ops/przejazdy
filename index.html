@@ -236,15 +236,15 @@ input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--tram);box-shado
 .pnav{display:flex;align-items:center;gap:8px;margin-top:12px}
 .pnav .btn{min-width:44px}
 .pnav b{flex:1;text-align:center;font-size:17px;font-weight:750}
-.hero{padding:18px 16px;margin-top:12px;background:linear-gradient(135deg,var(--tram),var(--bus));color:#fff;border:0}
-.hero .big{font-size:40px;font-weight:850;letter-spacing:-.03em;line-height:1}
-.hero .lbl{font-size:13px;font-weight:650;opacity:.9;margin-top:4px}
-.hero .row{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
-.hero .row div b{display:block;font-size:20px;font-weight:800}
-.hero .row div span{font-size:11.5px;font-weight:650;opacity:.85}
+.sumhero{padding:18px 16px;margin-top:12px;background:linear-gradient(135deg,var(--tram),var(--bus));color:#fff;border:0}
+.sumhero .big{font-size:40px;font-weight:850;letter-spacing:-.03em;line-height:1}
+.sumhero .lbl{font-size:13px;font-weight:650;opacity:.9;margin-top:4px}
+.sumhero .row{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+.sumhero .row div b{display:block;font-size:20px;font-weight:800}
+.sumhero .row div span{font-size:11.5px;font-weight:650;opacity:.85}
 .cmp{font-size:11.5px;font-weight:700;margin-left:4px}
 .cmp.up{color:var(--ok)} .cmp.dn{color:var(--err)}
-.hero .cmp{color:#fff;opacity:.9}
+.sumhero .cmp{color:#fff;opacity:.9}
 .fav{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;padding:12px 14px}
 .fav .k{font-size:12px;color:var(--ink3);font-weight:650}
 .fav .v{font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -1037,14 +1037,16 @@ async function suggestLines(pos, stopGroups, onUpdate, horizonMin, onlyIds){
   else { const names=new Set(stopGroups.flatMap(g=>g.ids.map(id=>stopById(id)?.name)).filter(Boolean));
     ids=new Set(G.stops.filter(x=>names.has(x.name) && dist(pos,x)<=400).map(x=>x.id)); }
   const out=new Map(); let rtOk=false;
+  const served=new Map();   // wszystkie linie zatrzymujące się na słupkach zespołu (dziś): linia → zbiór słupków
   const nowD=new Date(), nowE=Date.now()/1000, nowS=nowD.getHours()*3600+nowD.getMinutes()*60+nowD.getSeconds();
-  const list=()=>[...out.values()].filter(e=>e.etaS==null || (e.etaS>=-60 && e.etaS<=H))
-    .sort((a,b)=>(a.etaS??0)-(b.etaS??0) || (a.d??1e9)-(b.d??1e9));
+  const list=()=>{ const a=[...out.values()].filter(e=>e.etaS==null || (e.etaS>=-60 && e.etaS<=H))
+    .sort((a,b)=>(a.etaS??0)-(b.etaS??0) || (a.d??1e9)-(b.d??1e9)); a.served=served; return a; };
   const tripsP=ensureTrips();
   // 1) rozkład: kursy zatrzymujące się na słupkach zespołu (dziś + kursy po północy z wczoraj)
   try{
     const dj=await loadDep(nowD); const rks=new Set();
-    if(dj) for(const id of ids) for(const k in (dj.stops[id]||{})) rks.add(dj.routes[+k.split('|')[0]]);
+    if(dj) for(const id of ids) for(const k in (dj.stops[id]||{})){ const rk=dj.routes[+k.split('|')[0]]; rks.add(rk);
+      const R=G.routes[rk]; const ln=R? String(R[0]) : ''; if(!ln) continue; if(!served.has(ln)) served.set(ln,new Set()); served.get(ln).add(postOf(stopById(id))||''); }
     const D=fmtDate(nowD).replace(/-/g,''), P=fmtDate(new Date(nowD-864e5)).replace(/-/g,'');
     await Promise.all([...rks].map(async rk=>{
       const sh=await loadSched(rk); if(!sh) return; const feed=rk.split(':')[0]; const R=G.routes[rk];
@@ -1256,22 +1258,30 @@ function stopCandsHtml(groups, sel, extra){
   return `<div class="cands">${items.map(c=>`<button type="button" class="cand ${c.name===sel?'sel':''}" data-stop="${esc(c.name)}"><b>${esc(c.name)}</b><small>${esc(c.note)}</small></button>`).join('')}</div>`;
 }
 function etaTxt(e){ if(e==null) return ''; const m=Math.round(e/60); return e<45 ? 'teraz' : `za ${m} min`; }
-function sugWindow(ctx){ const f=ctx||{}; return (f.fLineQ ? 60 : f.horizon ? 15 : (S.settings.depWindow||3)) * 60; }
+function sugWindow(ctx){ const f=ctx||{}; return (f.fLineQ || f.fLine ? 60 : f.horizon ? 15 : (S.settings.depWindow||3)) * 60; }
 function lineMatches(line, q){ const toks=String(q||'').toUpperCase().split(/[,\s]+/).filter(Boolean); return !toks.length || toks.some(t=>String(line||'').toUpperCase().startsWith(t)); }
 function sugHtml(list0, selObj, ctx){
   const f=ctx||{}; const WIN=sugWindow(f);
   const list=list0.filter(e=>e.etaS==null || e.etaS<=WIN);
-  if(!list.length) return f.fLineQ ? `<div class="small faint" style="margin-top:6px">Brak odjazdów linii ${esc(f.fLineQ)} w ciągu 60 min z tego przystanku.</div>` : '';
+  const served=list0.served||new Map();
+  if(!list.length && !served.size) return f.fLineQ ? `<div class="small faint" style="margin-top:6px">Brak odjazdów linii ${esc(f.fLineQ)} w ciągu 60 min z tego przystanku.</div>` : '';
   const W=(S.settings.depWindow||3)*60;
-  const posts=[...new Set(list.map(s=>s.stopKey? postOf(stopById(s.stopKey)) : '').filter(Boolean))].sort();
-  const lines=[...new Set(list.map(s=>s.line).filter(Boolean))].sort((a,b)=>(a.length-b.length)||a.localeCompare(b));
-  const chip=(kind,val,label,on)=>`<button type="button" class="cand ${on?'sel':''}" data-f="${kind}" data-v="${esc(val)}" style="padding:5px 10px">${label}</button>`;
+  const posts=[...new Set([...list.map(s=>s.stopKey? postOf(stopById(s.stopKey)) : ''), ...[...served.values()].flatMap(x=>[...x])].filter(Boolean))].sort();
+  // linie: wszystkie zatrzymujące się na przystanku (wg rozkładu na dziś), przy wybranym słupku – tylko jego linie
+  const lnSort=(a,b)=>(a.length-b.length)||a.localeCompare(b,'pl',{numeric:true});
+  const lines=[...new Set([...list.filter(s=>!f.fPost || (s.stopKey && postOf(stopById(s.stopKey))===f.fPost)).map(s=>s.line),
+    ...[...served].filter(([,ps])=>!f.fPost || ps.has(f.fPost)).map(([l])=>l)].filter(Boolean))].sort(lnSort);
+  if(f.fLine && !lines.includes(f.fLine)) lines.push(f.fLine);
+  const baseWin=(f.horizon?15:(S.settings.depWindow||3))*60;   // linie bez odjazdu w podstawowym oknie – wyszarzone
+  const soon=new Set(list0.filter(s=>s.etaS==null || s.etaS<=baseWin).map(s=>s.line));
+  const chip=(kind,val,label,on,dim)=>`<button type="button" class="cand ${on?'sel':''}" data-f="${kind}" data-v="${esc(val)}" style="padding:5px 10px${dim?';opacity:.5':''}" ${dim?'title="brak odjazdu w najbliższych minutach"':''}>${label}</button>`;
   const filt = (posts.length>1 || lines.length>1) ? `<div class="filt">
       ${posts.length>1?`<div class="cands" style="margin-top:4px"><span class="small faint" style="align-self:center">słupek</span>${chip('post','', 'wszystkie', !f.fPost)}${posts.map(p=>chip('post',p,esc(p),f.fPost===p)).join('')}</div>`:''}
-      ${lines.length>1?`<div class="cands" style="margin-top:2px"><span class="small faint" style="align-self:center">linia</span>${chip('line','', 'wszystkie', !f.fLine)}${lines.map(l=>chip('line',l,`<span class="badge sm ${badgeCls(l)}" style="min-width:28px;height:22px;font-size:12.5px">${esc(l)}</span>`,f.fLine===l)).join('')}</div>`:''}
+      ${lines.length>1?`<div class="cands" style="margin-top:2px"><span class="small faint" style="align-self:center">linia</span>${chip('line','', 'wszystkie', !f.fLine)}${lines.map(l=>chip('line',l,`<span class="badge sm ${badgeCls(l)}" style="min-width:28px;height:22px;font-size:12.5px">${esc(l)}</span>`,f.fLine===l, !soon.has(l) && f.fLine!==l)).join('')}</div>`:''}
     </div>` : '';
   const shown=list0.map((s,i)=>[s,i]).filter(([s])=>(s.etaS==null || s.etaS<=WIN) && (!f.fPost || (s.stopKey && postOf(stopById(s.stopKey))===f.fPost)) && (!f.fLine || s.line===f.fLine) && lineMatches(s.line, f.fLineQ));
-  return filt + `<div class="small faint" style="margin:6px 2px 0">${shown.length} z ${list.length} odjazdów w ciągu ${Math.round(WIN/60)} min</div>` + shown.map(([s,i])=>{
+  const none = !shown.length && (f.fLine||f.fLineQ) ? `<div class="small faint" style="margin:6px 2px 0">Linia ${esc(f.fLine||f.fLineQ)} nie ma odjazdu z ${f.fPost?'tego słupka':'tego przystanku'} w ciągu ${Math.round(WIN/60)} min.</div>` : '';
+  return filt + `<div class="small faint" style="margin:6px 2px 0">${shown.length} z ${list.length} odjazdów w ciągu ${Math.round(WIN/60)} min</div>` + none + shown.map(([s,i])=>{
     const post=s.stopKey? postOf(stopById(s.stopKey)) : '';
     const right = s.src==='st' ? `<span class="src st">${esc(s.sched)}</span>` : `<span class="src ${s.etaS<=W?'gps':'tu'}">${etaTxt(s.etaS)}</span>`;
     const det=[post&&('słupek '+post), s.vehicle&&(vIcon(s.line,s.mode)+' '+s.vehicle), s.brigade&&('bryg. '+s.brigade), s.d!=null&&(s.d+' m'),
@@ -1835,7 +1845,7 @@ function renderSummary(){
   for(const d of ds){ const t=new Date(d+'T12:00:00'); if(prevD && Math.round((t-prevD)/864e5)===1) cur++; else { cur=1; st=d; } if(cur>best[0]) best=[cur,st,d]; prevD=t; }
   const da=list.map(devA).filter(x=>x!=null); const okP=da.length? Math.round(da.filter(x=>x>=-60&&x<=180).length/da.length*100) : null;
   const pda=prev.map(devA).filter(x=>x!=null); const pokP=pda.length? Math.round(pda.filter(x=>x>=-60&&x<=180).length/pda.length*100) : null;
-  html+=`<div class="card hero">
+  html+=`<div class="card sumhero">
       <div class="big num">${list.length}</div><div class="lbl">przejazdów${prev.length?` · ${prevLbl} ${cmp(list.length,prev.length,'')}`:''}</div>
       <div class="row">
         <div><b class="num">${fmtDur(tot,true)}</b><span>w drodze${ptot?' '+cmp(tot,ptot,''):''}</span></div>
